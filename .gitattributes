@@ -1,0 +1,9 @@
+# Scripts run in Linux containers and must keep LF, also when checked out on Windows
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+*.mk text eol=lf
+Makefile text eol=lf
+*.s text eol=lf
+# MIT notice in Latin-1: keep its bytes
+Carlnx-modloader/LICENSE -text

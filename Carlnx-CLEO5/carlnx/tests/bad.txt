@@ -1,0 +1,7 @@
+; what a script can't do here must stop it, and nothing else
+03A4: 'BAD'
+0A8D: 0xB6F5F0 4 0 0@
+0AA5: 0x588BE0 0 0 end
+0002: @x
+:x
+0002: @x

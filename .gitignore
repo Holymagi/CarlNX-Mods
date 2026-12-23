@@ -1,0 +1,40 @@
+# Build results
+build/
+dist/
+*.o
+*.d
+*.nro
+*.nsp
+*.nacp
+*.asi
+*.elf
+*.map
+*.debug
+*.symbols.txt
+*.zip
+__pycache__/
+
+# CarlNX checkout for the headers, next to the three folders
+/CarlNX/
+
+# Ready-made SD card contents: these go in Releases
+/sdcard/
+/optional/
+
+# Never in public: game files, keys, logs
+*.img
+*.dff
+*.txd
+*.col
+*.ifp
+*.scm
+*.gxt
+prod.keys
+*.log
+
+# Private notes
+/HANDOVER.md
+/CONTEXT*.md
+/CLAUDE.md
+/.claude/
+/.vscode/

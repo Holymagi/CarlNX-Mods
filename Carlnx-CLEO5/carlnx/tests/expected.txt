@@ -1,0 +1,25 @@
+start
+sums 12 -2 35 5
+bits 8 14 6 1, power 1024.0
+memory 65534 1234567
+pointers 77 2 77
+shared 99
+calls 11 22 42 Carl!
+a function said yes
+module 42
+format ab-007-1.50
+scan 3 car 12 3.5
+label ~y~Hello from a CLEO script
+fxt From a file
+vehicle INFERNU
+length 7
+file 11 'one 5 x two'
+scanned 1 5
+ini 42 2.5 words here
+child 111
+ended child 0
+key F5
+car: 5 gears, engine on, siren off
+car found
+player found
+done

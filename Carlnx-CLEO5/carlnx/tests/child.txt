@@ -1,0 +1,7 @@
+; started by test.txt with 5 and 6.5
+03A4: 'CHILD'
+000A: 0@ 100
+0092: 2@ 1@
+0A8E: 0@ 2@ 3@
+0AB3: 4 3@
+0A93:

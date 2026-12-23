@@ -1,0 +1,26 @@
+# Documents and tools
+
+[05-architecture.md](05-architecture.md) says how the ASI loader, Mod Loader and CLEO work together. 01 to 04 are the
+investigation from before they were written; where they differ, 05 and the README of each folder are right.
+
+1. [01-carlnx-surface.md](01-carlnx-surface.md): CarlNX's Switch build, paths, symbols and script structures
+2. [02-ultimate-asi-loader.md](02-ultimate-asi-loader.md): what the PC loader does
+3. [03-modloader.md](03-modloader.md): what the PC Mod Loader does, plugin by plugin
+4. [04-cleo5.md](04-cleo5.md): CLEO 5's hooks, commands and plugins
+
+Written after CLEO5 `a5477702`, Ultimate-ASI-Loader `9870df87` and modloader `c44a5bdb`. Their sources aren't in this
+repository. Tested with CarlNX v0.8.0's tag (`3d144963`).
+
+## Tools
+
+For Linux with podman. They expect a CarlNX checkout named `CarlNX` in the top folder, which git ignores, and never write to
+it: the builds go in `build/`.
+
+| Tool | Does |
+| :--- | :--- |
+| `tools/build-carlnx.sh switch\|arm64` | builds CarlNX in a container, outside its folder |
+| `CARLNX=<folder>` in front of `build-carlnx.sh` or `in.sh` | takes another CarlNX checkout than `CarlNX/`, such as a release's tag |
+| `tools/in.sh switch\|arm64 <folder> <command>` | runs a build in a container: `tools/in.sh switch Carlnx-CLEO5/carlnx make` |
+| `tools/run-headless.sh [frames]` | a new game on the PC with no window, with the plugins in `build/testdata` |
+| `tools/run-citron.sh <nro> <seconds> [picture]` | the same in the Citron emulator, with a picture |
+| `tools/where.py <log>` | the functions in a crash |

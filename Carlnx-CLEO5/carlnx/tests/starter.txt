@@ -1,0 +1,9 @@
+; starts mission.txt with an argument, as soon as no other mission runs
+03A4: 'STARTER'
+:loop
+0001: 1000
+00D6: 0
+0A94: "test_mission" 31 end
+004D: @loop
+2102: "cleo/mission.txt" 0 "mission started" end
+0A93:

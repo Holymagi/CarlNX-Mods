@@ -1,0 +1,187 @@
+; Tries the commands and writes the results to cleo/result.txt, which must be the same as tests/expected.txt
+03A4: 'CLEOTST'
+0001: 0
+0B00: "cleo/result.txt"
+2102: "cleo/result.txt" 0 "start" end
+
+; ---- numbers
+0A8E: 5 7 0@
+0A8F: 5 7 1@
+0A90: 5 7 2@
+0A91: 40 7 3@
+2102: "cleo/result.txt" 0 "sums %d %d %d %d" 0@ 1@ 2@ 3@ end
+0B10: 12 10 0@
+0B11: 12 10 1@
+0B12: 12 10 2@
+0B14: 1 4 3@
+0AEE: 2.0 10.0 4@
+2102: "cleo/result.txt" 0 "bits %d %d %d %d, power %.1f" 0@ 1@ 2@ 3@ 4@ end
+
+; ---- memory
+0AC8: 64 0@
+0A8C: 0@ 4 1234567 0
+000A: 0@ 4
+0A8C: 0@ 2 -2 0
+0A8D: 0@ 2 0 1@
+000E: 0@ 4
+0A8D: 0@ 4 0 2@
+0AC9: 0@
+2102: "cleo/result.txt" 0 "memory %d %d" 1@ 2@ end
+0006: 5@ 77
+0AC7: 5@ 6@
+0A8D: 6@ 4 0 7@
+0AC6: @data 6@
+0A8D: 6@ 1 0 8@
+0A9F: 9@
+000A: 9@ 0x50
+0A8D: 9@ 4 0 10@
+2102: "cleo/result.txt" 0 "pointers %d %d %d" 7@ 8@ 10@ end
+0AB3: 3 99
+0AB4: 3 0@
+2102: "cleo/result.txt" 0 "shared %d" 0@ end
+
+; ---- functions
+0006: 0@ 11
+0006: 1@ 22
+0AB1: @sum 2 30 12 2@ end
+0AB1: @name 1 "Carl" 4@s end
+2102: "cleo/result.txt" 0 "calls %d %d %d %s" 0@ 1@ 2@ 4@s end
+0050: @small
+00D6: 0
+0AB1: @yes 0 end
+004D: @no1
+2102: "cleo/result.txt" 0 "a function said yes" end
+:no1
+0AB1: "DOUBLE@test_module.s" 1 21 0@ end
+2102: "cleo/result.txt" 0 "module %d" 0@ end
+
+; ---- texts
+0AD3: 0@v "%s-%03d-%.2f" "ab" 7 1.5 end
+2102: "cleo/result.txt" 0 "format %s" 0@v end
+0AD4: "car 12 3.5" "%s %d %f" 4@ 10@s 5@ 6@ end
+2102: "cleo/result.txt" 0 "scan %d %s %d %.1f" 4@ 10@s 5@ 6@ end
+0ADF: 'CLTEST' "~y~Hello from a CLEO script"
+0ADE: 'CLTEST' 0@
+2102: "cleo/result.txt" 0 "label %s" 0@ end
+0ADE: 'FXTTEST' 0@
+2102: "cleo/result.txt" 0 "fxt %s" 0@ end
+0ADB: 411 0@s
+2102: "cleo/result.txt" 0 "vehicle %s" 0@s end
+2608: "seven77" 0@
+2102: "cleo/result.txt" 0 "length %d" 0@ end
+
+; ---- files
+0A9A: "cleo\test.tmp" "wb" 0@
+0AD9: 0@ "one %d %s" 5 "x" end
+0AD9: 0@ " two" end
+0A9B: 0@
+0A9A: "cleo/test.tmp" "rb" 0@
+0A9C: 0@ 1@
+0AD7: 0@ 4@v 16
+0A9B: 0@
+2102: "cleo/result.txt" 0 "file %d '%s'" 1@ 4@v end
+0A9A: "cleo/test.tmp" "rb" 0@
+0ADA: 0@ "one %d" 1@ 2@ end
+0A9B: 0@
+2102: "cleo/result.txt" 0 "scanned %d %d" 1@ 2@ end
+0B00: "cleo/test.tmp"
+00D6: 0
+0AAB: "cleo/test.tmp"
+004D: @gone
+2102: "cleo/result.txt" 0 "BAD: the file is still there" end
+:gone
+0AF1: 42 "cleo/test.ini" "Main" "Number"
+0AF3: 2.5 "cleo/test.ini" "Main" "Real"
+0AF5: "words here" "cleo/test.ini" "Other" "Text"
+0AF0: "cleo/test.ini" "main" "number" 0@
+0AF2: "cleo/test.ini" "MAIN" "Real" 1@
+0AF4: "cleo/test.ini" "Other" "Text" 4@v
+2102: "cleo/result.txt" 0 "ini %d %.1f %s" 0@ 1@ 4@v end
+0B00: "cleo/test.ini"
+
+; ---- a script with arguments
+0A92: "test_child.s" 5 6.5 end
+0001: 100
+0AB4: 4 0@
+2102: "cleo/result.txt" 0 "child %d" 0@ end
+0AAA: "child" 0@
+2102: "cleo/result.txt" 0 "ended child %d" 0@ end
+
+; ---- keys, with none pressed
+00D6: 0
+0AB0: 116
+004D: @up
+2102: "cleo/result.txt" 0 "BAD: a key is down" end
+:up
+2086: 116 0@s
+2102: "cleo/result.txt" 0 "key %s" 0@s end
+
+; ---- the world, once there is a player
+:player
+0001: 0
+00D6: 0
+0256: 0
+004D: @player
+0001: 1000
+01F5: 0 0@
+00A0: 0@ 1@ 2@ 3@
+0247: 411
+:model
+0001: 0
+00D6: 0
+0248: 411
+004D: @model
+000B: 1@ 5.0
+00A5: 411 1@ 2@ 3@ 4@
+0AB7: 4@ 5@
+0ABF: 4@ 1
+00D6: 1
+0ABE: 4@
+8ABD: 4@
+004D: @off
+2102: "cleo/result.txt" 0 "car: %d gears, engine on, siren off" 5@ end
+:off
+0AE2: 1@ 2@ 3@ 2.0 0 0 6@
+00D6: 0
+003B: 4@ 6@
+004D: @other
+2102: "cleo/result.txt" 0 "car found" end
+:other
+0AE1: 1@ 2@ 3@ 20.0 0 -1 7@
+00D6: 0
+003B: 0@ 7@
+004D: @nobody
+2102: "cleo/result.txt" 0 "player found" end
+:nobody
+2102: "cleo/result.txt" 0 "done" end
+
+; ---- the screen, for a picture
+0ACD: "~g~CLEO is running" 60000
+0ACA: "Help from a ~r~CLEO~w~ script"
+0006: 8@ 0
+:draw
+0001: 0
+000A: 8@ 1
+03F0: 1
+038E: 320.0 60.0 220.0 40.0 0 0 80 180
+0340: 255 200 0 255
+033F: 0.6 2.0
+033E: 230.0 50.0 'CLTEST'
+2605: 230.0 90.0 "frame %d" 8@ end
+0002: @draw
+
+:data
+0002: @data
+:small
+0051:
+:sum
+; 0 and 1 are the arguments
+0A8E: 0@ 1@ 2@
+0AB2: 1 2@ end
+:name
+0AD3: 4@s "%s!" 0@ end
+0AB2: 1 4@s end
+:yes
+00D6: 0
+0039: 0@ 0
+0AB2: 0 end

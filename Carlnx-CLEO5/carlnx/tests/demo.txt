@@ -1,0 +1,15 @@
+; F5 (MINUS+UP) gives an Infernus
+03A4: 'DEMO'
+:wait
+0001: 0
+00D6: 0
+0256: 0
+004D: @wait
+:loop
+0001: 0
+00D6: 0
+2080: 116
+004D: @loop
+0ADD: 411
+0ACA: "An ~r~Infernus~w~ from a CLEO script"
+0002: @loop

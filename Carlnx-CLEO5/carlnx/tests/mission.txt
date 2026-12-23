@@ -1,0 +1,14 @@
+03A4: 'CLEOMIS'
+0050: @body
+004E:
+:body
+000A: 0@ 11
+0AB1: @twice 1 0@ 40@ end
+2102: "cleo/mission.txt" 0 "in the mission: %d %d" 0@ 40@ end
+0001: 1000
+2102: "cleo/mission.txt" 0 "still there" end
+00D8:
+0051:
+:twice
+0A8E: 0@ 0@ 1@
+0AB2: 1 1@ end

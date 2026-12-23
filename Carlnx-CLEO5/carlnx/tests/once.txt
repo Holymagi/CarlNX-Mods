@@ -1,0 +1,4 @@
+; ends, and stays so in the saves made after that
+0A95:
+2102: "cleo/saved.txt" 0 "once" end
+0A93:

@@ -1,0 +1,9 @@
+; goes on from a save: cleo/saved.txt has one "begin", however often that save is loaded
+03A4: 'SAVED'
+0A95:
+2102: "cleo/saved.txt" 0 "begin" end
+:loop
+0001: 500
+000A: 0@ 1
+2102: "cleo/saved.txt" 0 "%d" 0@ end
+0002: @loop
