@@ -33,7 +33,8 @@ in the game: R1 is the button to aim on foot (ZL, in CarlNX's usual layout) and 
 
 ## RZL-Trainer 5.0.1
 
-Copy `RZL-Trainer.cs` to `cleo/` as it is. The first start writes its files, and the first time the menu opens it shows a
+Copy `RZL-Trainer.cs` to `cleo/` as it is. The first start writes its files: the game stands still for about 6 seconds, only
+that once. The first time the menu opens it shows a
 tutorial and asks for a language and shortcuts. If `cleo/keys.ini` is
 from before, add this to it:
 

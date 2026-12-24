@@ -72,7 +72,7 @@ All three build in the `devkitpro/devkita64` container on Linux, and on Windows 
 On a real Switch (V2, handheld, Atmosphère 1.12.2, HOS 23.0.1) and in the Citron emulator, with CarlNX v0.8.0 built from its
 tag. Not tested: docked, other controllers, sessions of hours, and most mods there are.
 
-CLEO runs RZL-Trainer 5.0.1 on that Switch, unchanged. What hasn't run on a console yet: the
+CLEO runs RZL-Trainer 5.0.1 on that Switch, unchanged, also with the
 [files a script can't change](Carlnx-CLEO5/carlnx/README.md#files-a-script-cant-change).
 
 ## Credits
