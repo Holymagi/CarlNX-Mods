@@ -1,6 +1,7 @@
 // Vehicles, people and objects; keys; debugging
 #include "cleo.h"
 #include "ini.h"
+#include "Game/Core/Pad.h"
 #include "Game/Control/cheat.h"
 #include "Game/Core/Pools.h"
 #include "Game/Core/World.h"
@@ -159,14 +160,30 @@ static const char DEFAULT_KEYS[] =
     "\r\n"
     "[Cheats]\r\n"
     "; A word that a script waits for you to type:\r\n"
-    ";HELLO = MINUS+DOWN\r\n";
+    ";HELLO = MINUS+DOWN\r\n"
+    "\r\n"
+    "; The keys of one script only, in place of [Keys]. This one uses the buttons by itself (R+LEFT opens it), so it gets\r\n"
+    "; no keys: LEFT would be two things at once. With PAD = REAL its R1, L1 and so on are the console's own R, L; without\r\n"
+    "; it they are what the game uses them for, such as R1 = the button to aim.\r\n"
+    "[RZL-Trainer.cs]\r\n"
+    "PAD = REAL\r\n";
 
-static std::map<int, uint32_t> g_keys;  // a key's code to its buttons, a bit for each
+struct Keys {
+    std::map<int, uint32_t> buttons;  // a key's code to its buttons, a bit for each
+    bool down[256] = {}, was_down[256] = {};
+    bool real_pad = false;
+};
+static std::map<std::string, Keys> g_keys;  // "KEYS", and the names of the scripts that have their own
 static std::map<std::string, uint32_t> g_cheats;
 static std::set<int> g_held;  // by 2083
 static std::set<std::string> g_told;
 static uint32_t g_now, g_before;
-static bool g_down[256], g_was_down[256];
+
+static Keys &keys_of(Cmd &c)
+{
+    auto own = g_keys.find(upper(c.x.file));
+    return own != g_keys.end() ? own->second : g_keys["KEYS"];
+}
 
 static const char *const BUTTONS[] = {"", "A", "B", "Y", "X", "ZL", "ZR", "L", "R", "MINUS", "L3", "R3", "PLUS", "UP", "RIGHT", "DOWN", "LEFT"};
 static const struct { const char *name; int code; } KEY_NAMES[] = {
@@ -230,16 +247,20 @@ void input_begin()
     for (const std::string &line : lines_of(text)) {
         std::string name;
         if (ini_section(line, name)) {
-            section = name;
+            section = upper(name);
+            if (section != "CHEATS")
+                g_keys[section];
+        } else if (ini_line(line, key, value) && same(key, "PAD")) {
+            g_keys[section].real_pad = same(value, "REAL");
         } else if (ini_line(line, key, value)) {
             uint32_t mask = buttons(value);
             int code = key_code(key);
-            if (!mask || (same(section, "Keys") && (code < 1 || code > 255)))
+            if (!mask || (section != "CHEATS" && (code < 1 || code > 255)))
                 asi_log("cleo: keys.ini: can't read '%s'", trim(line).c_str());
-            else if (same(section, "Keys"))
-                g_keys[code] = mask;
-            else if (same(section, "Cheats"))
+            else if (section == "CHEATS")
                 g_cheats[upper(key)] = mask;
+            else
+                g_keys[section].buttons[code] = mask;
         }
     }
 }
@@ -250,11 +271,14 @@ void input_frame()
     g_now = 0;
     for (int i = 0; i < 16; i++)
         g_now |= (ControlsManager.m_NewJoyState.rgbButtons[i] & 0x80 ? 1u : 0) << i;
-    memcpy(g_was_down, g_down, sizeof(g_down));
-    for (int code = 0; code < 256; code++) {
-        // the left and right ones are the plain one
-        auto key = g_keys.find(code >= 0xa0 && code <= 0xa5 ? 0x10 + (code - 0xa0) / 2 : code);
-        g_down[code] = g_held.count(code) || (key != g_keys.end() && (g_now & key->second) == key->second);
+    for (auto &set : g_keys) {
+        Keys &keys = set.second;
+        memcpy(keys.was_down, keys.down, sizeof(keys.down));
+        for (int code = 0; code < 256; code++) {
+            // the left and right ones are the plain one
+            auto key = keys.buttons.find(code >= 0xa0 && code <= 0xa5 ? 0x10 + (code - 0xa0) / 2 : code);
+            keys.down[code] = g_held.count(code) || (key != keys.buttons.end() && (g_now & key->second) == key->second);
+        }
     }
 }
 
@@ -275,7 +299,7 @@ static int key_argument(Cmd &c, bool strict = true)
     return 0;
 }
 
-static bool pressed(int code, bool just) { return g_down[code] && !(just && g_was_down[code]); }
+static bool pressed(const Keys &keys, int code, bool just) { return keys.down[code] && !(just && keys.was_down[code]); }
 
 static void key(Cmd &c, bool just)
 {
@@ -283,9 +307,10 @@ static void key(Cmd &c, bool just)
     if (c.failed)
         return;
     int plain = code >= 0xa0 && code <= 0xa5 ? 0x10 + (code - 0xa0) / 2 : code;
-    if (code && !g_keys.count(plain) && !g_held.count(code))
+    Keys &keys = keys_of(c);
+    if (code && &keys == &g_keys["KEYS"] && !keys.buttons.count(plain) && !g_held.count(code))
         tell(c, key_name(plain), "Keys");
-    c.result(code && pressed(code, just));
+    c.result(code && pressed(keys, code, just));
 }
 
 static void key_in_range(Cmd &c, bool just)
@@ -294,7 +319,7 @@ static void key_in_range(Cmd &c, bool just)
     if (!c.failed && to < from)
         return c.suspend("the keys %d to %d are no range", from, to);
     for (int code = from; !c.failed && code <= to; code++) {
-        if (pressed(code, just)) {
+        if (pressed(keys_of(c), code, just)) {
             c.set(code);
             return c.result(true);
         }
@@ -303,7 +328,28 @@ static void key_in_range(Cmd &c, bool just)
     c.result(false);
 }
 
+// CarlNX gives scripts the pad by what each button does in the game: R1 is the one to aim on foot and the handbrake in a car.
+// This is where a script's L1, R1, D-pad, START, SELECT, L3 and R3 are on the console, by their place in g_now. L2 and R2 stay
+// the buttons to change the weapon, and the other four what they do in the game: scripts use them for that
+static const signed char REAL_PAD[20] = {-1, -1, -1, -1, 6, -1, 7, -1, 12, 14, 15, 13, 11, 8, -1, -1, -1, -1, 9, 10};
+enum { R1 = 6 };
+
+static void button(Cmd &c)
+{
+    static int (*const in_debug_menu)() = (int (*)())asi_sym("CarlNXIsDebugMenuSuppressingPad0");
+    int pad = c.i(), number = c.i();
+    int real = !c.failed && !pad && number >= 0 && number < 20 && is_custom(c.s) && keys_of(c).real_pad ? REAL_PAD[number] : -1;
+    if (real < 0 || (in_debug_menu && in_debug_menu()))
+        return c.native();
+    if (g_now >> real & 1)
+        return c.result(!CPad::GetPad(0)->JustOutOfFrontEnd);
+    if (number == R1)  // aiming is still R1
+        return c.native();
+    c.result(false);
+}
+
 COMMANDS(input) {
+    {0x00E1, button},  // is_button_pressed
     {0x0AB0, [](Cmd &c) { key(c, false); }},  // is_key_pressed
     {0x0ADC, [](Cmd &c) {  // test_cheat
         std::string word = upper(c.str(sizeof(CCheat::m_CheatString)));
@@ -335,7 +381,7 @@ COMMANDS(input) {
         if (action < 0 || action >= NUM_OF_CONTROLLER_ACTIONS || which < 0 || which > 3)
             return c.suspend("there is no key %d of the action %d", which, action);
         int button = ControlsManager.GetControllerKeyAssociatedWithAction((e_ControllerAction)action, JOY_STICK);
-        for (auto &one : g_keys) {
+        for (auto &one : keys_of(c).buttons) {
             if (!which && button >= 1 && button <= 16 && one.second == 1u << (button - 1)) {
                 c.set(one.first);
                 return c.result(true);

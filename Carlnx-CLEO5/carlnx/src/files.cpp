@@ -2,6 +2,7 @@
 #include "cleo.h"
 
 #include <algorithm>
+#include <set>
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
@@ -11,24 +12,47 @@ struct Search {
     size_t next;
 };
 static std::map<int, FILE *> g_files;
+static std::set<FILE *> g_unsaved;  // written to since files_sync
 static std::map<int, Search> g_searches;
 static int g_next_handle = 0x60000001;  // away from every address
 
+void files_sync()
+{
+    ini_sync();
+    for (FILE *file : g_unsaved)
+        if (fflush(file))
+            asi_log("cleo: can't write a script's file: is the SD card full?");
+    g_unsaved.clear();
+}
+
 void files_end()
 {
+    files_sync();
     for (auto &file : g_files)
         fclose(file.second);
     g_files.clear();
     g_searches.clear();
 }
 
-static FILE *file_of(Cmd &c)
+static FILE *file_of(Cmd &c, bool write = false)
 {
     int handle = c.i();
     std::map<int, FILE *>::iterator file = g_files.find(handle);
+    if (!c.failed && write && !handle) {  // from an open_file that failed: many scripts don't look, and write anyway
+        c.warn("the file to write to wasn't opened");
+        return NULL;
+    }
     if (!c.failed && file == g_files.end())
         c.suspend("0x%X isn't an open file", handle);
-    return c.failed ? NULL : file->second;
+    if (c.failed)
+        return NULL;
+    if (write) {
+        ini_sync();  // it may be the same file
+        g_unsaved.insert(file->second);
+    } else if (g_unsaved.erase(file->second)) {
+        fflush(file->second);  // between writing and reading
+    }
+    return file->second;
 }
 
 static bool is_folder(const std::string &path)
@@ -231,6 +255,7 @@ COMMANDS(files) {
     {0x0A9B, [](Cmd &c) {  // close_file
         int handle = c.i();
         if (g_files.count(handle)) {
+            g_unsaved.erase(g_files[handle]);
             fclose(g_files[handle]);
             g_files.erase(handle);
         } else {
@@ -262,7 +287,7 @@ COMMANDS(files) {
             fread(to, 1, size, file);
     }},
     {0x0A9E, [](Cmd &c) {  // write_to_file <file> <size> <value>
-        FILE *file = file_of(c);
+        FILE *file = file_of(c, true);
         int size = c.i(), type = c.peek();
         std::string data;
         if (size < 0)
@@ -282,7 +307,7 @@ COMMANDS(files) {
             data.assign((const char *)&value, size);
         }
         if (file)
-            fwrite(data.data(), 1, size, file), fflush(file);
+            fwrite(data.data(), 1, size, file);
     }},
     {0x0AAB, [](Cmd &c) { c.result(is_file(c.path())); }},  // does_file_exist
     {0x0AD5, [](Cmd &c) {  // file_seek <file> <offset> <origin>
@@ -309,15 +334,15 @@ COMMANDS(files) {
         c.result(good);
     }},
     {0x0AD8, [](Cmd &c) {  // write_string_to_file <file> <text>
-        FILE *file = file_of(c);
-        std::string text = c.str();
-        c.result(file && fputs(text.c_str(), file) >= 0 && !fflush(file));
+        FILE *file = file_of(c, true);
+        std::string text = c.str(SIZE_MAX);
+        c.result(file && fputs(text.c_str(), file) >= 0);
     }},
     {0x0AD9, [](Cmd &c) {  // write_formatted_string_to_file <file> <format> ...
-        FILE *file = file_of(c);
+        FILE *file = file_of(c, true);
         std::string text = c.format(c.str());
-        if (!c.failed)
-            fputs(text.c_str(), file), fflush(file);
+        if (file && !c.failed)
+            fputs(text.c_str(), file);
     }},
     {0x0ADA, [](Cmd &c) {  // scan_file <file> <format> <count> <values>...
         FILE *file = file_of(c);
@@ -401,7 +426,7 @@ COMMANDS(files) {
         c.result(!size || (file && fread(to, 1, size, file) == (size_t)size));
     }},
     {0x2302, [](Cmd &c) {  // write_block_to_file <file> <size> <address>
-        FILE *file = file_of(c);
+        FILE *file = file_of(c, true);
         int size = c.i();
         uint32_t address = c.u();
         const void *from = g_memory.at(address, size);

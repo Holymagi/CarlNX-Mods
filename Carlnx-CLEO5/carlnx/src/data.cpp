@@ -1,10 +1,6 @@
 // Numbers, memory and .ini files
 #include "cleo.h"
 #include "ini.h"
-#include "Game/Core/Pools.h"
-#include "Game/Objects/Object.h"
-#include "Game/Peds/Ped.h"
-#include "Game/Vehicles/Vehicle.h"
 
 #include <math.h>
 #undef min
@@ -146,29 +142,29 @@ static uint8_t *memory(Cmd &c, uint32_t address, int size)
     static uint8_t nothing[1];
     uint8_t *data = size ? g_memory.at(address, size) : nothing;
     if (!data)
-        c.suspend("%d bytes at 0x%X: a script can only use its own memory here, not the PC game's", size, address);
+        data = pc_at(address, size);
+    if (!data)
+        c.suspend("%d bytes at 0x%X: this port doesn't know what the PC game has there", size, address);
     return data;
 }
 
-// People, vehicles and objects have no address a script could use, only a number that 0AEA to 0AEC know again. They
-// are away from Memory's, so any other use of one says what's wrong
-enum { PED = 0x51000000, VEHICLE = 0x52000000, OBJECT = 0x53000000 };
-
-template <class Pool> static void entity_address(Cmd &c, Pool &pool, uint32_t kind)
+static void read_at(Cmd &c, uint32_t address, int size)
 {
-    uint32_t handle = c.u();
-    c.set(handle >> 8 < (uint32_t)pool.GetSize() && pool.GetAt(handle) ? kind | handle : 0);
+    int value;
+    if (!c.failed && pc_read(address, size, value))
+        return c.set(value);
+    read(c, size, memory(c, address, size));
 }
 
-template <class Pool> static void entity_handle(Cmd &c, Pool &pool, uint32_t kind)
+static void write_at(Cmd &c, uint32_t address, int size)
 {
-    uint32_t handle = c.u() - kind;
-    c.set(handle >> 8 < (uint32_t)pool.GetSize() && pool.GetAt(handle) ? handle : -1);
-}
-
-static void blocked(Cmd &c)
-{
-    c.suspend("it loads or calls Windows code, which can't run here");
+    uint8_t *pc = c.s->PCPointer;
+    if (!c.failed && size == 4 && !is_text(c.peek()) && pc_write(address, size, c.i()))
+        return;
+    c.s->PCPointer = pc;
+    write(c, size, memory(c, address, size));
+    if (!c.failed)
+        pc_wrote(c, address);
 }
 
 static void terminate_all(Cmd &c, bool game)
@@ -183,31 +179,27 @@ static void terminate_all(Cmd &c, bool game)
 }
 
 COMMANDS(memory) {
+    {0x0004, [](Cmd &c) {  // set_var_int: with an index far out of the array, an old way to write to PC's memory
+        intptr_t at = c.peek() == ARG_GLOBAL_ARRAY ? (uint8_t *)c.var() - CTheScripts::ScriptSpace : 0;
+        if (!is_custom(c.s) || (at >= 0 && at + 4 <= SIZE_SCRIPT_SPACE))
+            return c.native();
+        write_at(c, 0xa49960 + at, 4);
+    }},
     {0x0459, [](Cmd &c) { terminate_all(c, true); }},
     {0x0ABA, [](Cmd &c) { terminate_all(c, false); }},
     {0x0A8C, [](Cmd &c) {  // write_memory <address> <size> <value> <virtual protect>
         uint32_t address = c.u();
         int size = size_of(c);
-        uint8_t *to = memory(c, address, size);
-        write(c, size, to);
+        write_at(c, address, size);
         c.b();
     }},
     {0x0A8D, [](Cmd &c) {  // read_memory <address> <size> <virtual protect> <result>
         uint32_t address = c.u();
         int size = size_of(c);
-        const uint8_t *from = memory(c, address, size);
         c.b();
-        read(c, size, from);
+        read_at(c, address, size);
     }},
-    {0x0A96, [](Cmd &c) { entity_address(c, CPools::GetPedPool(), PED); }},
-    {0x0A97, [](Cmd &c) { entity_address(c, CPools::GetVehiclePool(), VEHICLE); }},
-    {0x0A98, [](Cmd &c) { entity_address(c, CPools::GetObjectPool(), OBJECT); }},
-    {0x0AEA, [](Cmd &c) { entity_handle(c, CPools::GetPedPool(), PED); }},
-    {0x0AEB, [](Cmd &c) { entity_handle(c, CPools::GetVehiclePool(), VEHICLE); }},
-    {0x0AEC, [](Cmd &c) { entity_handle(c, CPools::GetObjectPool(), OBJECT); }},
     {0x0A9F, [](Cmd &c) { c.set(c.x.address); }},  // get_this_script_struct
-    {0x0AA2, blocked}, {0x0AA3, blocked}, {0x0AA4, blocked}, {0x0AA5, blocked},
-    {0x0AA6, blocked}, {0x0AA7, blocked}, {0x0AA8, blocked}, {0x0AE9, blocked},
     {0x0AAA, [](Cmd &c) {  // get_script_struct_named
         CRunningScript *script = script_named(c.str(), true, true);
         c.set(script ? extra(script).address : 0);
@@ -220,7 +212,7 @@ COMMANDS(memory) {
     {0x0AC7, [](Cmd &c) { const int *value = c.var(); c.set(g_memory.address_of(value)); }},  // get_var_pointer
     {0x0AC8, [](Cmd &c) {  // allocate_memory
         int size = size_of(c);
-        uint32_t address = c.failed ? 0 : g_memory.allocate(size);
+        uint32_t address = c.failed ? 0 : script_allocate(c.s, size);
         c.set(address);
         c.result(address);
     }},
@@ -240,14 +232,12 @@ COMMANDS(memory) {
     {0x2401, [](Cmd &c) {  // read_memory_with_offset <address> <offset> <size> <result>
         uint32_t address = c.u() + c.u();
         int size = size_of(c);
-        const uint8_t *from = memory(c, address, size);
-        read(c, size, from);
+        read_at(c, address, size);
     }},
     {0x2402, [](Cmd &c) {  // write_memory_with_offset <address> <offset> <size> <value>
         uint32_t address = c.u() + c.u();
         int size = size_of(c);
-        uint8_t *to = memory(c, address, size);
-        write(c, size, to);
+        write_at(c, address, size);
     }},
     {0x2403, [](Cmd &c) { c.u(); }},  // forget_memory: ours lasts as long as the game session anyway
     {0x2404, [](Cmd &c) { c.set(extra(CTheScripts::pActiveScripts).address); }},  // get_script_struct_just_created
@@ -282,10 +272,43 @@ COMMANDS(memory) {
 
 /* ---- .ini files ---- */
 
+static struct {
+    std::string path, text;
+    bool found, unsaved;
+} g_ini;  // the last one used in this frame
+
+void ini_sync()
+{
+    if (g_ini.unsaved && !write_file(g_ini.path, g_ini.text))
+        asi_log("cleo: can't write %s", g_ini.path.c_str());
+    g_ini.unsaved = false;
+    g_ini.path.clear();
+}
+
+static bool ini_load(const std::string &path)
+{
+    if (path != g_ini.path) {
+        files_sync();
+        g_ini.text.clear();
+        g_ini.found = read_file(path, g_ini.text);
+        g_ini.path = path;
+    }
+    return g_ini.found;
+}
+
+// The first change goes to the card at once, to know whether the file can be written
+static bool ini_save(const std::string &section, const std::string *key, const std::string *value)
+{
+    g_ini.text = ini_set(g_ini.text, section, key, value);
+    if (!g_ini.unsaved)
+        g_ini.unsaved = g_ini.found = write_file(g_ini.path, g_ini.text);
+    return g_ini.unsaved;
+}
+
 static bool ini_value(Cmd &c, std::string &value)
 {
-    std::string path = c.path(), section = c.str(), key = c.str(), ini;
-    return !c.failed && read_file(path, ini) && ini_get(ini, section, key, value) && !value.empty();
+    std::string path = c.path(), section = c.str(), key = c.str();
+    return !c.failed && ini_load(path) && ini_get(g_ini.text, section, key, value) && !value.empty();
 }
 
 // A 0 instead of a text: older scripts delete the key or section so
@@ -300,13 +323,13 @@ static bool none(Cmd &c)
 
 static void ini_write(Cmd &c, const std::string *value)
 {
-    std::string path = c.write_path(), section = c.str(), ini;
+    std::string path = c.write_path(), section = c.str();
     bool whole = none(c);
     std::string key = whole ? "" : c.str();
     if (c.failed || path.empty())
         return c.result(false);
-    read_file(path, ini);  // or a new one
-    c.result(write_file(path, ini_set(ini, section, whole ? NULL : &key, value)));
+    ini_load(path);  // or a new one
+    c.result(ini_save(section, whole ? NULL : &key, value));
 }
 
 static void ini_number(Cmd &c, bool real)
@@ -361,11 +384,11 @@ COMMANDS(ini) {
         ini_write(c, remove ? NULL : &value);
     }},
     {0x2800, [](Cmd &c) {  // delete_section_from_ini_file
-        std::string path = c.write_path(), section = c.str(), ini;
-        c.result(!c.failed && !path.empty() && read_file(path, ini) && write_file(path, ini_set(ini, section, NULL, NULL)));
+        std::string path = c.write_path(), section = c.str();
+        c.result(!c.failed && !path.empty() && ini_load(path) && ini_save(section, NULL, NULL));
     }},
     {0x2801, [](Cmd &c) {  // delete_key_from_ini_file
-        std::string path = c.write_path(), section = c.str(), key = c.str(), ini;
-        c.result(!c.failed && !path.empty() && read_file(path, ini) && write_file(path, ini_set(ini, section, &key, NULL)));
+        std::string path = c.write_path(), section = c.str(), key = c.str();
+        c.result(!c.failed && !path.empty() && ini_load(path) && ini_save(section, &key, NULL));
     }},
 };

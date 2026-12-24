@@ -43,6 +43,16 @@ int main()
     uint32_t mine = memory.allocate(10);
     assert(mine && memory.at(mine, 10) && !memory.at(mine, 11) && !*memory.at(mine, 1));
     assert(!memory.release(at) && !memory.release(mine + 1) && memory.release(mine) && !memory.release(mine) && !memory.at(mine, 1));
+    // a script's own space: the distance between two addresses is the one between the bytes
+    alignas(16) uint8_t space[256];
+    memset(space, 1, sizeof(space));
+    uint32_t base = 0x60000100, one = memory.allocate_in(space, base, 256, 40), two = memory.allocate_in(space, base, 256, 40);
+    assert(one == base && two >= one + 40 && memory.at(two, 40) == space + (two - base) && !*memory.at(two, 1));
+    assert(!memory.allocate_in(space, base, 256, 200) && !memory.allocate_in(space, base, 256, ~0u) && memory.any(base, 256));
+    assert(memory.release(one) && memory.allocate_in(space, base, 256, 8) == base);
+    space[two - base] = 7;
+    memory.leave(base, 256);
+    assert(*memory.at(two, 1) == 7 && memory.at(two, 1) != space + (two - base) && memory.release(base) && memory.release(two) && !memory.any(base, 256));
     memory.allocate(5);
     memory.clear();
     puts("all good");

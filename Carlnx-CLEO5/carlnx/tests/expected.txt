@@ -16,6 +16,8 @@ length 7
 file 11 'one 5 x two'
 scanned 1 5
 ini 42 2.5 words here
+at once Number=43, 300 and 600 bytes
+refused 0
 child 111
 ended child 0
 key F5

@@ -26,23 +26,53 @@ HELLO = MINUS+DOWN
 
 When a script asks for a key or a cheat word that isn't there, the log names it.
 
+A section with a script's file name, such as `[RZL-Trainer.cs]`, has the keys of that script only, in place of `[Keys]`.
+Leave out the keys for a script that reads the gamepad by itself, or a button does two things at once. `PAD = REAL` there gives
+that script the console's own L, R, D-pad, L3, R3, + and - for L1, R1 and so on. Without it a script gets them by what they do
+in the game: R1 is the button to aim on foot (ZL, in CarlNX's usual layout) and the handbrake in a car (A).
+
+## RZL-Trainer 5.0.1
+
+Copy `RZL-Trainer.cs` to `cleo/` as it is. The first start writes its files, and the first time the menu opens it shows a
+tutorial and asks for a language and shortcuts. If `cleo/keys.ini` is
+from before, add this to it:
+
+```ini
+[RZL-Trainer.cs]
+PAD = REAL
+```
+
+| Buttons | |
+|---|---|
+| R + D-pad left | open, close |
+| D-pad up, down; L + up, down | move; a page |
+| D-pad right; left | choose; back |
+| L + D-pad left, right | change a value |
+
+Its sounds and music are silent. These do nothing: overturned cars that don't burn, the jetpack's height limit, trains that
+don't derail, the frame limiter's wait, a vehicle's moving parts, and what needs the plugins CLEO+ or NewOpcodes. It can't
+add skins in `modloader/RZL-Skin/`, as [scripts can't write there](#files-a-script-cant-change).
+
 ## What works
 
 All commands of the game, and CLEO 5's own: scripts and custom missions, script functions and modules, saved scripts,
 math, memory, files, `.ini` files, texts, drawing, vehicles and people nearby, keys, and the debug commands. Each script
 has its own texts, boxes and pictures on the screen.
 
+`python3 tools/check-cs.py <script.cs>`, from the top folder, says on a PC what in a script this port can't do.
+
 ## What can't work
 
 A script that does one of these stops with a line in the log; the game and the other scripts go on.
 
-- **Memory addresses of the PC game** (`0A8D: 0xB6F5F0 ...`) and calls to its code (`0AA5` to `0AA8`): this is another
-  program, with nothing at those addresses. Scripts can use memory they allocate, their own code and variables, and the
-  game's `$` variables at the addresses they have on PC.
-- **Fields of a car, a person or an object by its address** (`0A97` and then `0A8D`): `0A97` gives a value that only the
-  commands taking such an address back accept.
-- **DLL files** (`0AA2` to `0AA4`) and CLEO plugins made for Windows (`.cleo`).
-- CLEO's sound streams (`0AAC` and the others of its Audio plugin).
+- **Memory addresses of the PC game** (`0A8D: 0xB6F5F0 ...`), calls to its code (`0AA5` to `0AA8`) and **fields of a car, a
+  person or an object by its address** (`0A97` and then `0A8D`), except the ones in `src/pc.cpp`: this is another program,
+  with nothing at those addresses. The file has a table of those that scripts here have needed (of version 1.0 US), and
+  more can be added.
+- CLEO plugins made for Windows (`.cleo`).
+
+These go on without an effect: `0AA2` finds no DLL, sound streams (`0AAC` and the others of the Audio plugin) are silent, and
+a change to the PC game's code is only noted in the log, if it isn't one that `pc.cpp` does in another way.
 
 ## Files a script can't change
 
@@ -69,6 +99,9 @@ console: they are built on x86 code, Windows, 32-bit pointers and C++ exceptions
 those sources do (at commit `a5477702`). A fix made upstream has to be brought over by hand.
 
 - `memory.h`: scripts see 32-bit addresses that are looked up here, and each use is checked.
+- `pc.cpp`: what scripts expect of the PC game's memory and code.
+- What scripts write waits in memory until the end of the frame, or until a command looks at files (`files_sync`): each write to
+  a real SD card takes milliseconds, and scripts write files byte by byte.
 - `engine.cpp`: hooks the game's script functions and runs each command. `core`, `data`, `files`, `screen` and `game`
   have the commands.
 - Nothing here calls the graphics library: texts and pictures are drawn by the game's own functions.
