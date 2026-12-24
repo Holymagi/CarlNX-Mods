@@ -1,4 +1,4 @@
-# The unit tests that need no Switch, no devkitPro and no CarlNX: src/sandbox.h's rules and CLEO's helpers
+# The tests that need no Switch, no devkitPro and no CarlNX: src/sandbox.h's rules, CLEO's helpers and tools/check-cs.py
 name: Unit tests
 
 on:
@@ -6,6 +6,7 @@ on:
     paths:
       - "Carlnx-CLEO5/**"
       - "Carlnx-Ultimate-ASI-Loader/carlnx/sdk/**"
+      - "tools/*check*cs.py"
       - ".github/workflows/tests.yml"
   pull_request:
   workflow_dispatch:
@@ -20,4 +21,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run the tests
-        run: make -C Carlnx-CLEO5/carlnx test
+        run: make -C Carlnx-CLEO5/carlnx test && python3 tools/test_check_cs.py
