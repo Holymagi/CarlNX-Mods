@@ -129,6 +129,8 @@ std::string Cmd::path(const char *base)
     std::string path = resolve(x, str(511), base), root = asi_game_root();
     if (!failed && !inside_folder(path, root))
         suspend("the file '%s' is outside the game's folder", path.c_str());
+    if (!((id >= 0x0AF0 && id <= 0x0AF5) || id == 0x2800 || id == 0x2801))  // the .ini commands do it when they must
+        files_sync();
     return failed ? "" : path;
 }
 

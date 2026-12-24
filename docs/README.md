@@ -24,3 +24,4 @@ it: the builds go in `build/`.
 | `tools/run-headless.sh [frames]` | a new game on the PC with no window, with the plugins in `build/testdata` |
 | `tools/run-citron.sh <nro> <seconds> [picture]` | the same in the Citron emulator, with a picture |
 | `tools/where.py <log>` | the functions in a crash |
+| `tools/check-cs.py <script.cs>` | what in a CLEO script this port can't do. Needs only Python; `tools/test_check_cs.py` tests it |

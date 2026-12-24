@@ -62,6 +62,8 @@ struct Drawing {
     std::map<std::string, std::pair<RwTexDictionary *, int16_t>> loaded;
 };
 
+#define SCRIPT_SPACE 0x41000  // 65536 numbers, and 1024 for the array's own place
+
 struct Script {
     CRunningScript run;  // first: the game's pointers to it are ours to the Script
     Extra x;
@@ -69,6 +71,10 @@ struct Script {
     uint32_t crc = 0;
     bool save = false;
     Drawing drawing;
+    // What the script allocates, behind its variables at the same distance as the addresses it sees. Scripts with more
+    // than 32 variables count on that: they reach allocated memory as 0@(31@,4i), from the difference of two addresses.
+    // The game takes 16 bits of an index, so none gets past this
+    alignas(16) uint8_t space[SCRIPT_SPACE];
 };
 
 // One command being run: its arguments, in order. After a wrong one the script is suspended: `failed` is set, and
@@ -95,7 +101,8 @@ public:
     bool b() { return i() != 0; }
     std::string str(size_t max = 255);
     std::string text_at(uint32_t address, size_t max = 255);
-    std::string path(const char *base = NULL);  // always in the game's folder: another one suspends the script
+    // Always in the game's folder: another one suspends the script. The files there are as the scripts left them: see files_sync
+    std::string path(const char *base = NULL);
     std::string write_path();  // the same, for a file to write or delete: "" for one that scripts must leave alone
     bool writable(const std::string &path);  // is it another one than those? Says so in the log if not
     int *var();
@@ -138,6 +145,7 @@ std::string script_info(CRunningScript *script);
 std::string resolve(const Extra &x, const std::string &path, const char *base = NULL);
 std::vector<std::string> list_folder(const std::string &path);
 bool find_export(const std::string &path, const std::string &name, uint8_t *&data, uint32_t &size, int &offset);
+uint32_t script_allocate(CRunningScript *script, uint32_t size);
 int random_below(int count);
 int scan(Cmd &c, const std::string &text, const std::string &format, int *length);
 
@@ -149,6 +157,19 @@ void text_frame();
 void text_enter(Script *script);
 void text_leave(Script *script);
 void text_forget(Script *script);
+// pc.cpp: the PC game's own addresses. `false`: there is nothing known at that one
+void pc_begin();
+void pc_frame();
+void pc_hooks();
+uint8_t *pc_at(uint32_t address, uint32_t size);
+bool pc_read(uint32_t address, int size, int &value);  // what is a pointer here, so has no place to copy from
+bool pc_write(uint32_t address, int size, int value);
+void pc_wrote(Cmd &c, uint32_t address);
+// Each write to a real SD card takes milliseconds, and scripts write files byte by byte and .ini files value by value.
+// So what they write waits in memory: files_sync puts it on the card, after each frame and before a command that
+// looks at files. ini_sync does so for the .ini file, and forgets it
+void files_sync();
+void ini_sync();
 void files_end();
 void input_begin();
 void input_frame();

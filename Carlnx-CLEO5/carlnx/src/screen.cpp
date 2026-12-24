@@ -137,6 +137,15 @@ void text_forget(Script *script)
     give(now);
 }
 
+// A sprite there isn't, such as number -1, is a plain shape on PC: the memory before its table is empty
+static void plain_sprites(Drawing &drawing)
+{
+    int none = std::find(drawing.sprites, drawing.sprites + NUM_SCRIPT_SPRITES, (RwTexture *)NULL) - drawing.sprites;
+    for (int i = 0; i < drawing.numRects; i++)
+        if (drawing.rects[i].ScriptSpriteIndex < 0 || drawing.rects[i].ScriptSpriteIndex >= NUM_SCRIPT_SPRITES)
+            drawing.rects[i].ScriptSpriteIndex = none % NUM_SCRIPT_SPRITES;
+}
+
 static void (*g_draw)(Bool8 before_fade);
 
 static void on_draw(Bool8 before_fade)
@@ -149,6 +158,7 @@ static void on_draw(Bool8 before_fade)
         if (!any)
             take(g_game);
         any = true;
+        plain_sprites(script->drawing);
         give(script->drawing);
         g_draw(before_fade);
     }

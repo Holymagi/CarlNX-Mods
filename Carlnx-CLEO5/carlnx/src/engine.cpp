@@ -122,6 +122,15 @@ static bool is_file(const std::string &path)
     return !stat(path.c_str(), &info) && S_ISREG(info.st_mode);
 }
 
+#define SCRIPT_FIRST 0x60000000  // the addresses of scripts' structures, each with its space
+#define SCRIPT_STRIDE 0x80000
+#define SCRIPT_LOCALS 0x3c
+
+static uint32_t space_address(Script *script)
+{
+    return script->x.address + SCRIPT_LOCALS + (uint32_t)(script->space - (uint8_t *)script->run.Locals);
+}
+
 Script *load_script(const std::string &wanted, bool mission, CRunningScript *parent)
 {
     static const char *const older[] = {"4", "3"};  // .cs4 and .cs3: made for that CLEO
@@ -165,9 +174,23 @@ Script *load_script(const std::string &wanted, bool mission, CRunningScript *par
     script->x.work = parent ? extra(parent).work : asi_game_root();
     g_memory.add(script->data.data(), text.size());
     // the variables are where PC's script structure has them, so the usual way to get at them works
-    const uint32_t locals = 0x3c;
-    script->x.address = g_memory.add(script->run.Locals, sizeof(script->run.Locals), locals);
+    static uint32_t next;
+    static_assert(sizeof(Script) < SCRIPT_STRIDE);
+    do
+        script->x.address = SCRIPT_FIRST + next++ % 1024 * SCRIPT_STRIDE;
+    while (g_memory.any(script->x.address, SCRIPT_STRIDE));
+    g_memory.add_at(script->x.address + SCRIPT_LOCALS, script->run.Locals, sizeof(script->run.Locals));
     return script;
+}
+
+uint32_t script_allocate(CRunningScript *script, uint32_t size)
+{
+    uint32_t address = 0;
+    if (is_custom(script) && size <= SCRIPT_SPACE / 4) {
+        Script *mine = (Script *)script;
+        address = g_memory.allocate_in(mine->space, space_address(mine), SCRIPT_SPACE, size);
+    }
+    return address ? address : g_memory.allocate(size);
 }
 
 void start_script(Script *script)
@@ -215,7 +238,7 @@ static void delete_script(Script *script)
 {
     text_forget(script);
     game_forget(&script->run);
-    g_memory.remove(script->x.address + 0x3c);
+    g_memory.leave(script->x.address, SCRIPT_STRIDE);
     g_memory.remove(g_memory.address_of(script->data.data()));
     delete script;
 }
@@ -434,6 +457,7 @@ static void begin()
         g_extra[i].work = root;
         g_memory.add_at(g_extra[i].address + 0x3c, CTheScripts::ScriptsArray[i].Locals, sizeof(CTheScripts::ScriptsArray[i].Locals));
     }
+    pc_begin();
     text_begin();
     input_begin();
     std::map<uint32_t, Saved> saved = load_saved(g_slot);
@@ -544,7 +568,9 @@ static void on_frame()
 {
     text_frame();
     input_frame();
+    pc_frame();
     g_frame();
+    files_sync();
 }
 
 static void on_init()
@@ -601,5 +627,6 @@ extern "C" void InitializeASI()
     asi_hook(asi_sym("_ZN14CRunningScript7ProcessEv"), (void *)on_process, NULL);
     asi_hook(asi_sym("_ZN14CRunningScript23ReadTextLabelFromScriptEPch"), (void *)on_read_text, (void **)&g_read_text);
     text_hooks();
+    pc_hooks();
     asi_menu_text(menu_text);
 }
