@@ -62,6 +62,16 @@ layout changed.
 All three build in the `devkitpro/devkita64` container on Linux, and on Windows in devkitPro's MSYS2 shell. On Windows, write `CARLNX` as `/c/full/path/to/CarlNX`, with no spaces in it. `make -j8` is faster.
 [`docs/README.md`](docs/README.md) has the container tools.
 
+### Package
+
+```sh
+python3 tools/make-package.py 0.8.1 /full/path/to/CarlNX/build/switch      # on Windows: py -3 tools/make-package.py ...
+```
+
+This makes `build/CarlNX-Mods_v0.8.1.zip` from the three `dist/` folders. CarlNX's PC installer (v0.8.1 or later) takes it when
+it's extracted next to the installer. A package is only for the `gta_sa.nro` and `gta_sa.elf.symbols.txt` in that build folder,
+so they must be the released ones: the installer refuses any other.
+
 ### Tests
 
 - `make test` in Mod Loader and CLEO needs the PC's `g++`.
