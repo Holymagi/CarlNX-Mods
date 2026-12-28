@@ -16,7 +16,7 @@ work together.
 
 ## Install
 
-**The easy way:** the [CarlNX Mod Manager](manager/README.md), a program for the PC. It installs these three, and takes PC mods as you downloaded
+**The easy way:** the [CarlNX Mod Manager](manager/README.md), a program for Windows and Linux. It installs these three, and takes PC mods as you downloaded
 them: it puts their files in the right folders and gives their keys buttons.
 
 **By hand:**
@@ -93,7 +93,7 @@ that the CarlNX version can use.
 
 ### Release
 
-A tag `v1.0.0` on `main` makes a **draft** release with the package and the Mod Manager for Windows. Someone has to look at it and publish it.
+A tag `v1.0.0` on `main` makes a **draft** release with the package and the Mod Manager for Windows and Linux. Someone has to look at it and publish it.
 
 ### Tests
 

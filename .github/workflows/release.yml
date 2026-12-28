@@ -1,4 +1,4 @@
-# A v* tag makes a draft release: the package for the SD card and the Mod Manager for Windows. A person publishes it.
+# A v* tag makes a draft release: the package for the SD card and the Mod Manager for Windows and Linux. A person publishes it.
 # Started by hand, it only builds.
 name: Release
 
@@ -79,9 +79,29 @@ jobs:
           path: build/CarlNX_Mod_Manager_*.zip
           if-no-files-found: error
 
+  linux:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: build
+      - name: Build the Mod Manager, and try it
+        env:
+          CONTAINER: docker
+        run: manager/build-linux.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: build/CarlNX_Mod_Manager_*_linux-x86_64.*
+          if-no-files-found: error
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [package, windows]
+    needs: [package, windows, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -95,5 +115,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd files
-          sha256sum *.zip | tee SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "CarlNX-Mods $GITHUB_REF_NAME" --generate-notes *.zip SHA256SUMS.txt
+          sha256sum *.zip *.AppImage *.tar.gz | tee SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "CarlNX-Mods $GITHUB_REF_NAME" --generate-notes *.zip *.AppImage *.tar.gz SHA256SUMS.txt

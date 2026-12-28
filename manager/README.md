@@ -3,12 +3,23 @@
 Choose a mod for the PC game as you downloaded it: this puts it where CarlNX's mods tools look for it, and gives its keys buttons. The
 mod's own files are copied as they are, never changed. English and Indonesian.
 
+## Start it
+
+| System | File | How |
+|---|---|---|
+| Windows | `…_win64.zip` | unpack all of it, then start `CarlNX_Mod_Manager.exe` |
+| Linux | `…_linux-x86_64.AppImage` | allow it to run (file properties, or `chmod +x`), then start it. Some systems need FUSE for this: if it doesn't start, take the next one |
+| Linux | `…_linux-x86_64.tar.gz` | unpack all of it, then start `CarlNX_Mod_Manager/CarlNX_Mod_Manager` |
+
+The Linux files are for 64-bit PCs with glibc 2.35 or later (Ubuntu 22.04, Debian 12, Fedora 36 and newer). Their file window is the desktop's own if
+`kdialog` or `zenity` is installed. Opening `.7z` and `.rar` needs `bsdtar` or `7z`.
+
 ## Use
 
 1. **Choose your SD card.** With DBI or another MTP connection there is no drive to choose: take an empty folder on the PC, and copy
    what is in it to the card afterwards.
 2. **Install the mods tools**, once and after an update of them. CarlNX itself must be there already.
-3. **Add a mod**: a `.zip`, `.7z`, `.rar` or `.cs` file, or a folder. On Windows you can also drop it on the program's icon. It shows what goes where,
+3. **Add a mod**: a `.zip`, `.7z`, `.rar` or `.cs` file, or a folder. On Windows you can also drop it on the program's icon. The program shows what goes where,
    whether each script can work, and which buttons its keys get. Change them if you like, then install.
 4. Start **CarlNX (mods)**.
 
@@ -39,7 +50,7 @@ What it installed is noted in `modloader/.installed/`, and each mod's buttons ar
 
 ## From source
 
-Python 3.9 or later with tkinter. On Linux `.7z` and `.rar` need `bsdtar` or `7z`.
+Python 3.9 or later with tkinter.
 
 ```sh
 python3 -m pip install -r manager/requirements.txt
@@ -47,4 +58,7 @@ python3 manager/app.py
 python3 manager/test_mods.py     # the tests, which need no window
 ```
 
-customtkinter, which draws the window, puts its three fonts in `~/.fonts` on Linux. `manager/build.py` makes the program for the system it runs on.
+customtkinter, which draws the window, puts its three fonts in `~/.fonts` on Linux.
+
+To build the program, put a package of `tools/make-package.py` in `build/` first. `manager/build.py` makes it for the system it runs on, and
+`manager/build-linux.sh` makes the two Linux files in a container (podman, or docker with `CONTAINER=docker`).
