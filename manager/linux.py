@@ -4,7 +4,6 @@ import shutil
 import ssl
 import subprocess
 import sys
-import tkinter
 
 CERTIFICATES = ("/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt", "/etc/ssl/ca-bundle.pem", "/etc/ssl/cert.pem")
 
@@ -62,7 +61,7 @@ def choose(command):
 
 def wheel(window):
     """X11's wheel is two buttons for Tk before 8.7, and customtkinter's lists only know the wheel"""
-    if window.tk.call("tk", "windowingsystem") == "x11" and tkinter.TkVersion < 8.7:
+    if window.tk.call("tk", "windowingsystem") == "x11" and float(window.tk.call("set", "tk_version")) < 8.7:
         for button, delta in ((4, 1), (5, -1)):
             window.bind_all("<Button-%d>" % button, lambda event, delta=delta: window.tk.call(
                 "event", "generate", str(event.widget), "<MouseWheel>", "-delta", delta), add="+")
