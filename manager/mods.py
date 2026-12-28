@@ -210,11 +210,11 @@ def good_buttons(text):
 
 
 class ScriptInfo:
-    """verdict: "works", "may_stop", "cant" or "unchecked"; stops and notes: check-cs.py's texts; keys and cheats that it asks
-    for; other_keys: it also asks for keys that it works out while it runs; pad: how many times it reads the gamepad"""
+    """verdict: "works", "may_stop", "cant" or "unchecked"; stops and notes: check-cs.py's texts; story: variables of the game's
+    own scripts that it writes, which can change the story in the save; keys and cheats that it asks for; other_keys: it also asks for keys that it works out while it runs; pad: how many times it reads the gamepad"""
 
     def __init__(self, data, commands=None, port=None):
-        self.verdict, self.stops, self.notes = "unchecked", [], []
+        self.verdict, self.stops, self.notes, self.story = "unchecked", [], [], []
         self.keys, self.cheats, self.other_keys, self.pad = [], [], False, 0
         self.moves = False  # it looks for files in a folder that it chooses while it runs
         if not commands:
@@ -224,7 +224,8 @@ class ScriptInfo:
         script = CHECK.Script(data, commands)
         found, _ = CHECK.check(script, port)
         self.stops = sorted({text for _, kind, text in found if kind == CHECK.STOP})
-        self.notes = sorted({text for _, kind, text in found if kind != CHECK.STOP})
+        self.notes = sorted({text for _, kind, text in found if kind == "note"})
+        self.story = sorted({text for _, kind, text in found if kind == CHECK.STORY}, key=lambda text: int(text[1:]))
         stops = {at for at, kind, _ in found if kind == CHECK.STOP}
         self.verdict = "works" if not stops else "cant" if stops & script.always() else "may_stop"
         self.names = set()

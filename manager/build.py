@@ -12,7 +12,7 @@ package = mods.find_package()
 if not package:
     sys.exit("run tools/make-package.py first")
 root, out = mods.ROOT, os.path.join(mods.ROOT, "build", "program")
-data = {"tools/check-cs.py": "tools", "checked.json": ".", "LICENSE": ".", "Carlnx-CLEO5/carlnx/src/*.cpp": "Carlnx-CLEO5/carlnx/src",
+data = {"tools/check-cs.py": "tools", "tools/story_vars.json": "tools", "checked.json": ".", "LICENSE": ".", "Carlnx-CLEO5/carlnx/src/*.cpp": "Carlnx-CLEO5/carlnx/src",
         "build/" + os.path.basename(package): "build"}
 arguments = ["--noconfirm", "--clean", "--windowed", "--noupx", "--name", "CarlNX_Mod_Manager", "--collect-all", "customtkinter",
              "--distpath", out, "--workpath", os.path.join(out, "work"), "--specpath", os.path.join(out, "work")]

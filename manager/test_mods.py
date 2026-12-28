@@ -14,7 +14,7 @@ def command(number, name, count):
 
 
 LIBRARY = {"extensions": [{"name": "default", "commands": [command("0001", "WAIT", 1), command("00E1", "IS_BUTTON_PRESSED", 2),
-           command("0A8D", "READ_MEMORY", 4)]}, {"name": "CLEO", "commands": [
+           command("0A8D", "READ_MEMORY", 4), dict(command("0004", "SET_VAR_INT", 2), input=[{}, {}])]}, {"name": "CLEO", "commands": [
            command("0A93", "TERMINATE_THIS_CUSTOM_SCRIPT", 0), command("0A99", "SET_CURRENT_DIRECTORY", 1), command("0AAC", "LOAD_AUDIO_STREAM", 2),
            command("0AB0", "IS_KEY_PRESSED", 1), command("0ADC", "TEST_CHEAT", 1), command("0AF0", "READ_INT_FROM_INI_FILE", 4)]}]}
 
@@ -107,6 +107,11 @@ with tempfile.TemporaryDirectory() as folder:
     assert list(placed) == ["cleo/a.cs"] and set(left.values()) == {"settings"}
     for bad in ("user/GTASAsf1.b", "cleo/../user/a.ini", "gta_sa.nro", "update/a.txd", "a/b.asi", "modloader/.installed/a.json"):
         assert not mods.allowed(bad), bad
+
+    # ---- the story's variables ($37 and $13, by their byte)
+    story = mods.ScriptInfo(assembled("0004: $148 5\n0004: $52 0\n0AAC: \"a.mp3\" 0@\n0A93:\n"), commands, mods.CHECK.Port())
+    assert (story.verdict, story.story, len(story.notes)) == ("works", ["$13", "$37"], 1), (story.story, story.notes)
+    assert not mods.ScriptInfo(busker, commands, mods.CHECK.Port()).story
 
     # ---- archives
     fails("archive_unsafe", mods.Mod, archive("bad.zip", {"../../evil.cs": "x"}))

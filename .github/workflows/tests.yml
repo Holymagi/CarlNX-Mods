@@ -8,6 +8,7 @@ on:
       - "Carlnx-CLEO5/**"
       - "Carlnx-Ultimate-ASI-Loader/carlnx/sdk/**"
       - "tools/*check*cs.py"
+      - "tools/story_vars.json"
       - "manager/**"
       - ".github/workflows/tests.yml"
   pull_request:

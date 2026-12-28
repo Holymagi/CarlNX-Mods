@@ -26,6 +26,8 @@ mod's own files are copied as they are, never changed. English and Indonesian.
 
 - **“Should work” is about a script's commands**, as `tools/check-cs.py` reads them. Only playing it shows the rest. The list of commands is downloaded
   the first time; with no connection, scripts are “not checked” and their keys aren't found.
+- **“can change your story progress”**: the script writes variables that the game's own missions use, often because Sanny Builder gave its names the same
+  numbers. It may do no harm, or keep a mission from starting, and the save keeps that. Only the mod's author can mend it.
 - **Keys that a script takes from its settings** can't be seen from outside. After playing, “Last log” names them: add them to `cleo/keys.ini`.
 - **What can't work** is in the READMEs of [CLEO](../Carlnx-CLEO5/carlnx/README.md) and [Mod Loader](../Carlnx-modloader/carlnx/README.md): scripts' own sounds,
   Windows plugins, clothes and sound banks, for example.

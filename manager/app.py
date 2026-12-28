@@ -38,6 +38,9 @@ TEXTS = {
         "working": "Working…", "name": "Name", "variant": "Pick one version", "variant_in": "Pick one version in {folder}", "variant_main": "(the main files)",
         "verdict_works": "should work", "verdict_may_stop": "may stop", "verdict_cant": "can't work", "verdict_unchecked": "not checked: no connection",
         "stops": "It stops if it gets to one of these:", "notes": "It goes on without these:",
+        "story": "This script can change your story progress: it writes variables that the game's own missions use ({variables}). A mission may no longer start, and "
+                 "that stays in your save after you remove the mod. Back up the user folder first.",
+        "story_ask": "“{name}” can change the story progress in your save, and removing the mod doesn't bring it back.\n\nBack up the user folder first. Install it?",
         "keys": "Buttons for its keys", "keys_hint": "For example MINUS+UP. Buttons: {buttons}. Leave it empty for none.",
         "own_pad": "This script uses the gamepad by itself: give it the buttons, and no keys",
         "other_keys": "It also asks for keys that can't be read from it, from its settings for example. After playing, “Last log” names them.",
@@ -77,6 +80,9 @@ TEXTS = {
         "working": "Sedang diproses…", "name": "Nama", "variant": "Pilih satu versi", "variant_in": "Pilih satu versi di {folder}", "variant_main": "(file utama)",
         "verdict_works": "seharusnya jalan", "verdict_may_stop": "mungkin berhenti", "verdict_cant": "tidak bisa jalan", "verdict_unchecked": "belum dicek: tidak ada koneksi",
         "stops": "Script berhenti jika sampai ke salah satu dari ini:", "notes": "Script tetap jalan tanpa ini:",
+        "story": "Script ini bisa mengubah progres cerita: ia menulis variabel yang dipakai misi game ({variables}). Bisa jadi ada misi yang tidak bisa dimulai lagi, dan "
+                 "perubahan itu tetap ada di save setelah mod dihapus. Cadangkan folder user dulu.",
+        "story_ask": "“{name}” bisa mengubah progres cerita di save, dan menghapus mod tidak mengembalikannya.\n\nCadangkan folder user dulu. Pasang mod ini?",
         "keys": "Tombol untuk key keyboard-nya", "keys_hint": "Contoh: MINUS+UP. Tombol: {buttons}. Kosongkan jika tidak perlu.",
         "own_pad": "Script ini memakai gamepad sendiri: beri tombol aslinya, tanpa key keyboard",
         "other_keys": "Script ini juga memakai key yang tidak bisa dibaca dari sini, misalnya dari file setting-nya. Setelah bermain, lihat “Log terakhir”.",
@@ -426,7 +432,10 @@ class App(ctk.CTk):
             menu.pack(side="left")
             put(line)
         for one, info in plan.infos.items():
-            text("%s: %s" % (plan.placed[one].rsplit("/", 1)[-1], self.tr("verdict_" + info.verdict)), VERDICTS[info.verdict], True)
+            text("%s: %s" % (plan.placed[one].rsplit("/", 1)[-1], self.tr("verdict_" + info.verdict)),
+                 AMBER if info.story and info.verdict == "works" else VERDICTS[info.verdict], True)
+            if info.story:
+                text(self.tr("story", variables=" ".join(info.story)), AMBER)
             for title, lines in (("stops", info.stops), ("notes", info.notes)):
                 if lines:
                     text("%s\n%s" % (self.tr(title), "\n".join("   • " + line for line in lines[:12]) + ("\n   …" if len(lines) > 12 else "")))
@@ -468,6 +477,9 @@ class App(ctk.CTk):
 
         def checked(clashes):
             replace = []
+            if any(info.story for info in plan.infos.values()) and not messagebox.askyesno(
+                    "CarlNX Mod Manager", self.tr("story_ask", name=plan.name), icon="warning", default="no", parent=self):
+                return
             if clashes:
                 lines = ["%s (%s)" % (place, owner or self.tr("clash_own")) for place, owner in clashes.items()]
                 answer = messagebox.askyesnocancel(self.tr("clash_title"), self.tr("clash", files="\n".join(lines[:15]) + ("\n…" if len(lines) > 15 else "")), parent=self)
