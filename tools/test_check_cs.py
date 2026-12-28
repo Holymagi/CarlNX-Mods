@@ -15,7 +15,10 @@ LIBRARY = {"extensions": [
     {"name": "CLEO+", "commands": [command("0E01", "CREATE_OBJECT_NO_SAVE", 1), command("0A8D", "WRONG_ONE", 1)]},
     {"name": "default", "commands": [
         command("0001", "WAIT", 1), command("0002", "GOTO", 1), command("004D", "GOTO_IF_FALSE", 1), command("0050", "GOSUB", 1),
-        command("0051", "RETURN", 0), command("00D6", "IF", 1), command("0125", "ADD_CHAR_TO_GANG", 1, attrs={"is_unsupported": True})]},
+        command("0051", "RETURN", 0), command("00D6", "IF", 1),
+        command("0004", "SET_VAR_INT", 2, input=[{}, {}]), command("0038", "IS_INT_VAR_EQUAL_TO_NUMBER", 2, input=[{}, {}]),
+        command("010B", "STORE_SCORE", 2, input=[{}], output=[{}]), command("0736", "IS_PS2_KEYBOARD_KEY_JUST_PRESSED", 1, input=[{}]),
+        command("0125", "ADD_CHAR_TO_GANG", 1, attrs={"is_unsupported": True})]},
     {"name": "CLEO", "commands": [
         command("0A8C", "WRITE_MEMORY", 4), command("0A8D", "READ_MEMORY", 4), command("0A93", "TERMINATE_THIS_CUSTOM_SCRIPT", 0),
         command("0AA2", "LOAD_DYNAMIC_LIBRARY", 2), command("0AA5", "CALL_FUNCTION", 4, **LIST), command("0AA6", "CALL_METHOD", 5, **LIST),
@@ -36,6 +39,13 @@ CASES = [
     ("0001: 0\n0050: @sub\n0A93:\n:sub\n0E01: 5\n0051:\n", 1, "Can't work: it stops at its start"),
     ("0002: -5000\n", 1, "it jumps out of the script"),
     ('0AA2: "a.dll" 0@\n0AAC: "a.mp3" 0@\n0A8C: 0x619626 1 60 0\n0A93:\n', 0, "It goes on without these"),
+    # the story's variables, by their byte: $37 has whether you have the casino's keycard. Set, a command's result, inside a text of 8
+    ("0004: $148 5\n0A93:\n", 1, "stays in the save:\n    $37 (at 0)\n  Should work"),
+    ("010B: 0 $148\n0A93:\n", 1, "    $37 (at 0)"),
+    ("010B: 0 $144s\n0A93:\n", 1, "    $37 (at 0)"),
+    ("0038: $148 5\n010B: $148 0@\n0A93:\n", 0, "  Should work: 3 commands"),  # only read
+    ("0004: $1636 1\n0A93:\n", 0, "  Should work: 2 commands"),  # $409, "on a mission", which mods set on purpose
+    ("0736: 0@\n0A93:\n", 0, "0736 is_ps2_keyboard_key_just_pressed: always no here"),
 ]
 
 with tempfile.TemporaryDirectory() as folder:

@@ -1,4 +1,5 @@
-# The tests that need no Switch, no devkitPro and no CarlNX: src/sandbox.h's rules, CLEO's helpers and tools/check-cs.py
+# The tests that need no Switch, no devkitPro and no CarlNX: src/sandbox.h's rules, CLEO's helpers, tools/check-cs.py and
+# what the Mod Manager does with files
 name: Unit tests
 
 on:
@@ -7,6 +8,8 @@ on:
       - "Carlnx-CLEO5/**"
       - "Carlnx-Ultimate-ASI-Loader/carlnx/sdk/**"
       - "tools/*check*cs.py"
+      - "tools/story_vars.json"
+      - "manager/**"
       - ".github/workflows/tests.yml"
   pull_request:
   workflow_dispatch:
@@ -21,4 +24,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run the tests
-        run: make -C Carlnx-CLEO5/carlnx test && python3 tools/test_check_cs.py
+        run: make -C Carlnx-CLEO5/carlnx test && python3 tools/test_check_cs.py && python3 manager/test_mods.py

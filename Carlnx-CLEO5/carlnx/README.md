@@ -31,6 +31,9 @@ Leave out the keys for a script that reads the gamepad by itself, or a button do
 that script the console's own L, R, D-pad, L3, R3, + and - for L1, R1 and so on. Without it a script gets them by what they do
 in the game: R1 is the button to aim on foot (ZL, in CarlNX's usual layout) and the handbrake in a car (A).
 
+A mod can bring its keys in a file of its own, `cleo/keys/<any name>.ini`, written the same way. `cleo/keys.ini` is read last, so what you
+set there wins. [The Mod Manager](../../manager/README.md) writes these files.
+
 ## RZL-Trainer 5.0.1
 
 Copy `RZL-Trainer.cs` to `cleo/` as it is. The first start writes its files: the game stands still for about 6 seconds, only

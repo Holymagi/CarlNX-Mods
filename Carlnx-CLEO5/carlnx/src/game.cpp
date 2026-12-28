@@ -234,16 +234,9 @@ static uint32_t buttons(const std::string &text)
     return mask;
 }
 
-void input_begin()
+static void read_keys(const std::string &text, const std::string &file)
 {
-    std::string path = std::string(asi_game_root()) + "/cleo/keys.ini", text, section, key, value;
-    if (!read_file(path, text)) {
-        text = DEFAULT_KEYS;
-        write_file(path, text);
-    }
-    g_keys.clear();
-    g_cheats.clear();
-    g_held.clear();
+    std::string section, key, value;
     for (const std::string &line : lines_of(text)) {
         std::string name;
         if (ini_section(line, name)) {
@@ -256,13 +249,29 @@ void input_begin()
             uint32_t mask = buttons(value);
             int code = key_code(key);
             if (!mask || (section != "CHEATS" && (code < 1 || code > 255)))
-                asi_log("cleo: keys.ini: can't read '%s'", trim(line).c_str());
+                asi_log("cleo: %s: can't read '%s'", file.c_str(), trim(line).c_str());
             else if (section == "CHEATS")
                 g_cheats[upper(key)] = mask;
             else
                 g_keys[section].buttons[code] = mask;
         }
     }
+}
+
+void input_begin()
+{
+    std::string folder = std::string(asi_game_root()) + "/cleo/", text;
+    g_keys.clear();
+    g_cheats.clear();
+    g_held.clear();
+    for (const std::string &name : list_folder(folder + "keys"))  // a file for each mod
+        if (ends_with(name, ".ini") && read_file(folder + "keys/" + name, text))
+            read_keys(text, "keys/" + name);
+    if (!read_file(folder + "keys.ini", text)) {
+        text = DEFAULT_KEYS;
+        write_file(folder + "keys.ini", text);
+    }
+    read_keys(text, "keys.ini");  // the player's own comes last, so it wins
 }
 
 void input_frame()

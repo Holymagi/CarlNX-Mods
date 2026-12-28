@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "carlnx": [
+    {"version": "v0.8.0", "mods": "1.0.0", "gta_sa.nro": "ae150c63b2a76fe23865b81c3cce6e9d658e01c65f33cb264db4129d98a8ba6f", "gta_sa.elf.symbols.txt": "874168cd3e0b008d9e99485dc2ab1192bbf943ed54e67224568a3552026d98ee"},
+    {"version": "v0.8.1", "mods": "1.0.0", "gta_sa.nro": "c85fb50cc464f137fd0fa674588485a939265b43416a0e0308302beb3c814285", "gta_sa.elf.symbols.txt": "6096ec7edf5d720c5b7cb8c37f2847977e6cb2f933ef2f4724f2a3777b8af8b6"}
+  ]
+}

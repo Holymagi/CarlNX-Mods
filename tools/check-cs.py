@@ -4,6 +4,7 @@
 It follows the script from its start through every jump, and knows the port's commands and PC addresses from CLEO's own
 source here. The commands' names and arguments are from Sanny Builder's library, which it downloads once to
 ~/.cache/carlnx-check-cs/sa.json. --library <sa.json> takes another copy, and --all lists every place.
+story_vars.json has the variables that the game's own scripts share: a mod that writes them can change the story.
 
 Exit code: 0 nothing found, 1 something found, 2 the check itself failed.
 """
@@ -16,13 +17,16 @@ OTHERS = ["CLEO+", "NewOpcodes", "clipboard", "Sphere", "imgui", "SAMPFUNCS"]
 # What the source gives as sizeof(...)
 SIZES = {"CCheat::m_CheatString": 32, "CCheat::m_aCheatsActive": 112, "CStats::StatTypesInt": 900,
          "CStats::StatTypesFloat": 400, "HudColour.value": 64, "aWeaponInfo": 80 * 112}
+CHANGES = re.compile(r"(c?set|add|sub|mult|div|abs)_.*var|(set|clear)_bit")
 GAME_SCRIPT = (0xA49960, 200000 + 69000)  # main.scm and the mission: engine.cpp gives it to scripts
 
-INT, STOP = (1, 4, 5), "stop"  # argument types with a whole number; the kind of finding that suspends a script
+INT, STOP, STORY = (1, 4, 5), "stop", "story"  # argument types with a whole number; the kinds of finding that suspend a script or change the story
+STORY_VARIABLES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "story_vars.json")  # by story-vars.py
+ON_PURPOSE = {2, 3, 11, 409}  # the player, their actor and group, and "on a mission": mods set these as they should
 
 
 def library(path):
-    """{number: (extension, name, arguments, whether they are a list that ends with 0)}"""
+    """{number: (extension, name, arguments, whether they are a list that ends with 0, whether the game lacks it, the arguments it writes)}"""
     if not path:
         path = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "carlnx-check-cs", "sa.json")
         if not os.path.exists(path):
@@ -42,8 +46,26 @@ def library(path):
         for one in extension["commands"]:
             lists = any(a.get("type") == "arguments" for a in one.get("input", []) + one.get("output", []))
             missing = bool(one.get("attrs", {}).get("is_unsupported"))
-            commands.setdefault(int(one["id"], 16) & 0x7FFF, (extension["name"], one["name"].lower(), one["num_params"], lists, missing))
+            name, first = one["name"].lower(), len(one.get("input", []))
+            written = set() if lists else set(range(first, first + len(one.get("output", []))))
+            if CHANGES.match(name):  # its first argument is what it changes
+                written.add(0)
+            commands.setdefault(int(one["id"], 16) & 0x7FFF, (extension["name"], name, one["num_params"], lists, missing, written))
     return commands
+
+
+def variables(argument):
+    """The numbers of the global variables that an argument is"""
+    kind, value = argument
+    if kind == 2:
+        return [int.from_bytes(value, "little") // 4]
+    if kind in (10, 16):  # texts of 8 and 16
+        first = int.from_bytes(value, "little") // 4
+        return range(first, first + (2 if kind == 10 else 4))
+    if kind in (7, 12, 18):  # a list of numbers, or of those texts
+        first, _, count, _ = struct.unpack("<HHBB", value)
+        return range(first // 4, first // 4 + count * {7: 1, 12: 2, 18: 4}[kind])
+    return []
 
 
 class Port:
@@ -115,7 +137,7 @@ class Script:
         number = struct.unpack_from("<H", self.data, at)[0] & 0x7FFF
         if number not in self.commands:
             raise ValueError("%04X isn't a command that Sanny Builder knows" % number)
-        _, _, count, lists, _ = self.commands[number]
+        count, lists = self.commands[number][2:4]
         arguments, at = [], at + 2
         while lists or len(arguments) < count:
             one, at = self.argument(at)
@@ -163,12 +185,18 @@ class Script:
 
 
 def check(script, port):
-    """[(position, STOP or "note", text)], and how many memory addresses can't be known from here"""
+    """[(position, STOP, STORY or "note", text)], and how many memory addresses can't be known from here"""
     found, unknown = [], 0
+    with open(STORY_VARIABLES) as file:
+        story = set(json.load(file)) - ON_PURPOSE
     for at, why in script.broken.items():
         found.append((at, STOP, why))
     for at, (number, arguments) in script.found.items():
-        extension, name, _, _, missing = script.commands[number]
+        extension, name, _, _, missing, written = script.commands[number]
+        for i in written:
+            for variable in variables(arguments[i]) if i < len(arguments) else ():
+                if variable in story:
+                    found.append((at, STORY, "$%d" % variable))
         command = "%04X %s" % (number, name)
         number_of = lambda i: arguments[i][1] if i < len(arguments) and arguments[i][0] in INT else None
         if number in port.refused:
@@ -197,6 +225,8 @@ def check(script, port):
                 unknown += 1
             elif function not in port.functions:
                 found.append((at, STOP, "%s: the PC game's function 0x%X isn't known here" % (command, function & 0xFFFFFFFF)))
+        elif number == 0x0736:
+            found.append((at, "note", "%s: always no here. Scripts that take it for \"does this object exist\" never delete their objects" % command))
         elif number == 0x0AA2 and arguments and isinstance(arguments[0][1], str) and arguments[0][1].upper() != "CLEO.ASI":
             found.append((at, "note", "the Windows library %s is never found" % arguments[0][1]))
     return found, unknown
@@ -210,7 +240,8 @@ def report(path, commands, port, everything):
     with open(path, "rb") as file:
         script = Script(file.read(), commands)
     found, unknown = check(script, port)
-    for kind, title in ((STOP, "The script stops where it gets to one of these:"), ("note", "It goes on without these:")):
+    for kind, title in ((STOP, "The script stops where it gets to one of these:"), ("note", "It goes on without these:"),
+                        (STORY, "It writes these variables of the game's own scripts. That can change the story, and it stays in the save:")):
         places = {}
         for at, this, text in sorted(found):
             if this == kind:
@@ -229,7 +260,7 @@ def report(path, commands, port, everything):
         print("  May stop: only if it gets to one of the %d places above. Scripts often check for a PC plugin before they use it." % len(stops))
     else:
         print("  Should work: %d commands read, and this port has them all." % len(script.found))
-    return bool(stops)
+    return any(kind != "note" for _, kind, _ in found)
 
 
 def main():
