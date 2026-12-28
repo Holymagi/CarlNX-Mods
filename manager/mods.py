@@ -14,6 +14,8 @@ import sys
 import tempfile
 import zipfile
 
+import linux
+
 ROOT = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RECORDS = "modloader/.installed"  # Mod Loader and CLEO skip names that start with a dot
 OFF = "cleo/.off"
@@ -87,7 +89,7 @@ def _unpack_other(path, folder):
             continue
         tried = True
         hidden = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
-        if not subprocess.run([program] + command[1:], stdin=subprocess.DEVNULL, capture_output=True, **hidden).returncode:
+        if not subprocess.run([program] + command[1:], stdin=subprocess.DEVNULL, capture_output=True, env=linux.outside(), **hidden).returncode:
             return
         for name in os.listdir(folder):  # what the failed one left
             left = os.path.join(folder, name)

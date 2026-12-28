@@ -4,7 +4,7 @@ import hashlib, json, os, stat, subprocess, sys, tempfile, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import mods
+import linux, mods
 
 ASM = os.path.join(mods.ROOT, "Carlnx-CLEO5", "carlnx", "tests", "asm.py")
 
@@ -227,6 +227,20 @@ with tempfile.TemporaryDirectory() as folder:
             assert tree(game)["cleo/Busker.cs"] == busker
             mods.remove(game, "Twin")
             assert tree(game) == empty
+
+    # ---- Linux: other programs get their own libraries back, and the two file windows' commands
+    kept, sys.frozen = dict(os.environ), True
+    os.environ.update(LD_LIBRARY_PATH="/program", LD_LIBRARY_PATH_ORIG="/before")
+    assert os.name == "nt" or (linux.outside()["LD_LIBRARY_PATH"] == "/before" and "LD_LIBRARY_PATH_ORIG" not in linux.outside())
+    del os.environ["LD_LIBRARY_PATH_ORIG"], sys.frozen
+    assert linux.outside()["LD_LIBRARY_PATH"] == "/program"
+    os.environ.clear()
+    os.environ.update(kept)
+    start = os.path.join(folder, "")
+    assert linux.chooser_command("/usr/bin/kdialog", "T", folder, ("Mods", (".zip", ".cs")))[3:] == ["--getopenfilename", start, "Mods (*.zip *.ZIP *.cs *.CS)"]
+    assert linux.chooser_command("/usr/bin/zenity", "T", folder)[1:] == ["--file-selection", "--title=T", "--filename=" + start, "--directory"]
+    if os.name != "nt":
+        assert linux.choose(["printf", "%s\n", "/a b/ü"]) == "/a b/ü" and linux.choose(["false"]) == ""
 
     # ---- the three tools
     def package(files, **more):

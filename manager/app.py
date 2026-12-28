@@ -5,11 +5,13 @@ import os
 import queue
 import sys
 import threading
+import tkinter
 import urllib.request
 from tkinter import filedialog, messagebox
 
 import customtkinter as ctk
 
+import linux
 import mods
 
 CHECKED_URL = "https://raw.githubusercontent.com/Holymagi/CarlNX-Mods/main/checked.json"
@@ -203,6 +205,10 @@ class App(ctk.CTk):
         self.title("CarlNX Mod Manager")
         self.geometry("960x760")
         self.minsize(760, 560)
+        if os.name != "nt":
+            self.icon = tkinter.PhotoImage(file=os.path.join(mods.ROOT, "manager", "icon.png"))
+            self.iconphoto(True, self.icon)
+        linux.wheel(self)
         self.protocol("WM_DELETE_WINDOW", self.close)
         self.build()
         self.after(50, self.poll)
@@ -351,14 +357,28 @@ class App(ctk.CTk):
         self.checked = checked
         self.refresh()
 
+    def choose(self, title, start, kinds, done):
+        """`done` with the file or folder that the player chooses"""
+        def chosen(path):
+            if path:
+                done(path)
+        program = linux.chooser()
+        if program:
+            self.work(lambda: linux.choose(linux.chooser_command(program, title, start, kinds)), chosen)
+        elif kinds:
+            chosen(filedialog.askopenfilename(parent=self, title=title, initialdir=start, filetypes=[
+                (kinds[0], " ".join("*" + one for one in kinds[1])), (self.tr("all_files"), "*")]))
+        else:
+            chosen(filedialog.askdirectory(parent=self, title=title, initialdir=start))
+
     def choose_target(self):
-        path = filedialog.askdirectory(parent=self, title=self.tr("target"), initialdir=self.target.get() or None)
-        if path:
+        def chosen(path):
             self.target.set(path)
             self.save_settings()
             self.refresh()
             if self.mod and self.game:
                 self.make_plan()
+        self.choose(self.tr("target"), self.target.get() or linux.cards(), None, chosen)
 
     def install_tools(self):
         game = self.game
@@ -367,15 +387,10 @@ class App(ctk.CTk):
     # ---- adding
 
     def choose_archive(self):
-        kinds = [(self.tr("archives"), " ".join("*" + one for one in mods.ARCHIVES + mods.SCRIPTS)), (self.tr("all_files"), "*")]
-        path = filedialog.askopenfilename(parent=self, filetypes=kinds)
-        if path:
-            self.open_mod(path)
+        self.choose(self.tr("choose_archive"), None, (self.tr("archives"), mods.ARCHIVES + mods.SCRIPTS), self.open_mod)
 
     def choose_mod_folder(self):
-        path = filedialog.askdirectory(parent=self)
-        if path:
-            self.open_mod(path)
+        self.choose(self.tr("choose_folder"), None, None, self.open_mod)
 
     def open_mod(self, path):
         if self.busy:
@@ -581,6 +596,7 @@ class App(ctk.CTk):
 def self_test():
     """For the built program: everything it needs is in it, and the window opens"""
     assert mods.CHECK.Port().commands and mods.find_package() and read_json(os.path.join(mods.ROOT, "checked.json"), {})["carlnx"]
+    assert os.path.isfile(mods.CHECK.STORY_VARIABLES)
     window = App()
     window.update()
     assert window.package
@@ -588,8 +604,11 @@ def self_test():
 
 
 if __name__ == "__main__":
+    linux.find_certificates()
     ctk.set_appearance_mode("dark")
     if sys.argv[1:] == ["--self-test"]:
         self_test()
-        sys.exit()
-    App(sys.argv[1] if len(sys.argv) > 1 else None).mainloop()
+    else:
+        App(sys.argv[1] if len(sys.argv) > 1 else None).mainloop()
+    # Not sys.exit(): checked_list()'s thread may still be in OpenSSL, which crashes when it's taken down meanwhile
+    os._exit(0)
