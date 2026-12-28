@@ -9,7 +9,7 @@ investigation from before they were written; where they differ, 05 and the READM
 4. [04-cleo5.md](04-cleo5.md): CLEO 5's hooks, commands and plugins
 
 Written after CLEO5 `a5477702`, Ultimate-ASI-Loader `9870df87` and modloader `c44a5bdb`. Their sources aren't in this
-repository. Tested with CarlNX v0.8.0's tag (`3d144963`).
+repository. Tested with CarlNX v0.8.0 (`3d144963`) and v0.8.1 (`9c8c356b`).
 
 ## Tools
 
@@ -19,6 +19,7 @@ it: the builds go in `build/`.
 | Tool | Does |
 | :--- | :--- |
 | `tools/build-carlnx.sh switch\|arm64` | builds CarlNX in a container, outside its folder |
+| `tools/check-carlnx.sh <CarlNX repository> <tag> <package>` | whether a released package can run on that CarlNX release |
 | `CARLNX=<folder>` in front of `build-carlnx.sh` or `in.sh` | takes another CarlNX checkout than `CarlNX/`, such as a release's tag |
 | `tools/in.sh switch\|arm64 <folder> <command>` | runs a build in a container: `tools/in.sh switch Carlnx-CLEO5/carlnx make` |
 | `tools/run-headless.sh [frames]` | a new game on the PC with no window, with the plugins in `build/testdata` |
