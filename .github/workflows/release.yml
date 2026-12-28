@@ -1,0 +1,99 @@
+# A v* tag makes a draft release: the package for the SD card and the Mod Manager for Windows. A person publishes it.
+# Started by hand, it only builds.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARLNX: v0.8.1 # the version whose headers the plugins are built with. tools/check-carlnx.sh checks the others
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get CarlNX's headers
+        run: git clone --quiet --depth 1 --branch "$CARLNX" https://github.com/Holymagi/CarlNX CarlNX
+      - name: Test
+        run: |
+          make -C Carlnx-modloader/carlnx test
+          make -C Carlnx-CLEO5/carlnx test
+          python3 tools/test_check_cs.py
+          python3 manager/test_mods.py
+      - name: Build
+        env:
+          CONTAINER: docker
+        run: |
+          for one in Ultimate-ASI-Loader modloader CLEO5; do tools/in.sh switch "Carlnx-$one/carlnx" make -j4; done
+      - name: Make the package, for every version in checked.json
+        run: |
+          case $GITHUB_REF in refs/tags/v*) version=${GITHUB_REF_NAME#v} ;; *) version=0.0.0 ;; esac
+          mkdir -p build/names
+          for tag in $(python3 -c 'import json; print(*(one["version"] for one in json.load(open("checked.json"))["carlnx"]))'); do
+            curl -fsSL -o "build/names/$tag.txt" "https://github.com/Holymagi/CarlNX/releases/download/$tag/gta_sa.elf.symbols.txt"
+          done
+          python3 tools/make-package.py "$version" build/names/*.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: build/CarlNX-Mods_v*.zip
+          if-no-files-found: error
+
+  windows:
+    needs: package
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: build
+      - name: Build the Mod Manager
+        shell: bash
+        run: |
+          python -m pip install -r manager/requirements.txt pyinstaller==6.11.1
+          python manager/test_mods.py
+          python manager/build.py
+      - name: Try it
+        shell: pwsh
+        run: |
+          $run = Start-Process build/program/CarlNX_Mod_Manager/CarlNX_Mod_Manager.exe -ArgumentList "--self-test" -PassThru
+          if (-not $run.WaitForExit(60000)) { $run.Kill(); throw "it didn't end" }
+          if ($run.ExitCode) { throw "exit code $($run.ExitCode)" }
+          $name = "CarlNX_Mod_Manager_$((Get-ChildItem build/CarlNX-Mods_v*.zip).BaseName -replace '.*_')_win64.zip"
+          Compress-Archive build/program/CarlNX_Mod_Manager "build/$name"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: build/CarlNX_Mod_Manager_*.zip
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [package, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Make the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd files
+          sha256sum *.zip | tee SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "CarlNX-Mods $GITHUB_REF_NAME" --generate-notes *.zip SHA256SUMS.txt

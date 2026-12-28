@@ -16,15 +16,24 @@ work together.
 
 ## Install
 
+**The easy way:** the [CarlNX Mod Manager](manager/README.md), a program for the PC. It installs these three, and takes PC mods as you downloaded
+them: it puts their files in the right folders and gives their keys buttons.
+
+**By hand:**
+
 1. Back up `sdmc:/switch/CarlNX/user/`: your saves are there.
-2. Put `gta_sa.elf.symbols.txt` next to `gta_sa.nro` in `sdmc:/switch/CarlNX/`. It must come from **the same CarlNX build**
+2. Put `gta_sa.elf.symbols.txt` next to `gta_sa.nro` in `sdmc:/switch/CarlNX/`. It must come from **the same CarlNX release**
    as the `.nro`. With a missing or wrong one the game starts without mods, and the log says why.
-3. Copy `CarlNX-ASI.nro` to `sdmc:/switch/CarlNX-ASI/`.
-4. Copy `modloader.asi` and `cleo.asi`, the ones you want, to `sdmc:/switch/CarlNX/`, and make the folders `modloader/` and
-   `cleo/` there.
-5. Start **CarlNX (mods)** by Title Takeover. The Album (applet mode) doesn't give the game enough memory.
+3. Copy the `switch` folder of `CarlNX-Mods_v*.zip` to the SD card.
+4. Start **CarlNX (mods)** by Title Takeover. The Album (applet mode) doesn't give the game enough memory.
 
 `sdmc:/switch/CarlNX/user/asi_loader.log` says what was loaded, and why something wasn't.
+
+## CarlNX versions
+
+One release of CarlNX-Mods is for several CarlNX versions. After a CarlNX update, replace `gta_sa.nro` and `gta_sa.elf.symbols.txt` together: the mods
+stay as they are. [`checked.json`](checked.json) has the versions that were checked, and the Mod Manager reads the newest list. A version that isn't there may
+work too: back up your saves first. A CarlNX release without `gta_sa.elf.symbols.txt`, such as v0.9.0 RC, can't load mods.
 
 Will a CLEO script work? `python3 tools/check-cs.py <script.cs>` on a PC says what in it can't.
 
@@ -56,8 +65,7 @@ python3 $check Carlnx-modloader/carlnx/dist/switch/CarlNX/modloader.asi gta_sa.e
 python3 $check Carlnx-CLEO5/carlnx/dist/switch/CarlNX/cleo.asi gta_sa.elf.symbols.txt --ours
 ```
 
-After each new CarlNX version, build the plugins again. The check finds a function that is gone, but not a structure whose
-layout changed.
+That finds a function that is gone, but not a structure whose layout changed: see [a new CarlNX version](#a-new-carlnx-version).
 
 All three build in the `devkitpro/devkita64` container on Linux, and on Windows in devkitPro's MSYS2 shell. On Windows, write `CARLNX` as `/c/full/path/to/CarlNX`, with no spaces in it. `make -j8` is faster.
 [`docs/README.md`](docs/README.md) has the container tools.
@@ -65,16 +73,32 @@ All three build in the `devkitpro/devkita64` container on Linux, and on Windows 
 ### Package
 
 ```sh
-python3 tools/make-package.py 0.8.1 /full/path/to/CarlNX/build/switch      # on Windows: py -3 tools/make-package.py ...
+python3 tools/make-package.py 1.0.0 /path/to/gta_sa.elf.symbols.txt ...      # on Windows: py -3 tools/make-package.py ...
 ```
 
-This makes `build/CarlNX-Mods_v0.8.1.zip` from the three `dist/` folders. CarlNX's PC installer (v0.8.1 or later) takes it when
-it's extracted next to the installer. A package is only for the `gta_sa.nro` and `gta_sa.elf.symbols.txt` in that build folder,
-so they must be the released ones: the installer refuses any other.
+This makes `build/CarlNX-Mods_v1.0.0.zip` from the three `dist/` folders, if every symbols file given has all the names the plugins need. Give those of
+all the versions in `checked.json`. CarlNX's PC installer v0.8.1 only takes the older kind of package, which was bound to one `gta_sa.nro`.
+
+### A new CarlNX version
+
+It needs no new release here if nothing changed that the plugins use. From the source of the released package (its tag), on Linux with podman:
+
+```sh
+tools/check-carlnx.sh /path/to/CarlNX v0.8.1 CarlNX-Mods_v1.0.0.zip
+```
+
+It builds the plugins with that version's headers. When they come out the same byte for byte, and the release has every name they need, it prints a line for
+`checked.json`: add it by a pull request. Otherwise it says what differs, and a new release may be needed. `mods` in that file is the oldest CarlNX-Mods
+that the CarlNX version can use.
+
+### Release
+
+A tag `v1.0.0` on `main` makes a **draft** release with the package and the Mod Manager for Windows. Someone has to look at it and publish it.
 
 ### Tests
 
 - `make test` in Mod Loader and CLEO needs the PC's `g++`.
+- `python3 manager/test_mods.py` needs nothing else.
 - `make test` in the ASI loader needs `aarch64-linux-gnu-gcc` and `qemu-aarch64`.
 
 ## Tested
