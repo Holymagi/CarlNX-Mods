@@ -93,7 +93,10 @@ that the CarlNX version can use.
 
 ### Release
 
-A tag `v1.0.0` on `main` makes a **draft** release with the package and the Mod Manager for Windows and Linux. Someone has to look at it and publish it.
+1. Write the text in `docs/releases/v1.0.0.md` and get it into `main`. The checksums are added by themselves.
+2. Try the builds: `gh workflow run release.yml`, or the button in GitHub's Actions tab. This makes no release.
+3. Tag it: `git tag v1.0.0 origin/main && git push origin v1.0.0`. GitHub then makes a **draft** with the package and the Mod Manager for Windows and Linux.
+4. Download the draft's files, try them on a Switch, and publish it.
 
 ### Tests
 
