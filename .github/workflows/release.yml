@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 env:
-  CARLNX: v0.8.1 # the version whose headers the plugins are built with. tools/check-carlnx.sh checks the others
+  CARLNX_TAG: v0.8.1 # the version whose headers the plugins are built with. tools/check-carlnx.sh checks the others
 
 jobs:
   package:
@@ -24,7 +24,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         run: test -s "docs/releases/$GITHUB_REF_NAME.md" || { echo "::error::write docs/releases/$GITHUB_REF_NAME.md first"; exit 1; }
       - name: Get CarlNX's headers
-        run: git clone --quiet --depth 1 --branch "$CARLNX" https://github.com/Holymagi/CarlNX CarlNX
+        run: git clone --quiet --depth 1 --branch "$CARLNX_TAG" https://github.com/Holymagi/CarlNX CarlNX
       - name: Test
         run: |
           make -C Carlnx-modloader/carlnx test
