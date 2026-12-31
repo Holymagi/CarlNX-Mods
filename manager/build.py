@@ -13,10 +13,10 @@ if not package:
     sys.exit("run tools/make-package.py first")
 root = mods.ROOT
 out = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(root, "build", "program")
-data = {"tools/check-cs.py": "tools", "tools/story_vars.json": "tools", "manager/icon.png": "manager",
+data = {"tools/check-cs.py": "tools", "tools/story_vars.json": "tools", "manager/icon.png": "manager", "manager/icon.ico": "manager",
         "checked.json": ".", "LICENSE": ".", "Carlnx-CLEO5/carlnx/src/*.cpp": "Carlnx-CLEO5/carlnx/src",
         "build/" + os.path.basename(package): "build"}
-arguments = ["--noconfirm", "--clean", "--windowed", "--noupx", "--name", "CarlNX_Mod_Manager", "--collect-all", "customtkinter",
+arguments = ["--noconfirm", "--clean", "--windowed", "--noupx", "--name", "CarlNX_Mod_Manager", "--icon", os.path.join(root, "manager", "icon.ico"), "--collect-all", "customtkinter",
              "--distpath", out, "--workpath", os.path.join(out, "work"), "--specpath", os.path.join(out, "work")]
 for name in ("argparse", "glob"):  # check-cs.py's, which PyInstaller doesn't see
     arguments += ["--hidden-import", name]
