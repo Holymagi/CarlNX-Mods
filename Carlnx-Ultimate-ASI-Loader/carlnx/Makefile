@@ -22,10 +22,10 @@ SWITCH := $(ARCH) -fPIE -O2 -g -Wall -Wextra -Wno-format -ffunction-sections -fd
 switch: $(OUT)/CarlNX-ASI.nro $(OUT)/example.asi
 	mkdir -p dist/switch/CarlNX-ASI
 	cp $< dist/switch/CarlNX-ASI/
-$(OUT)/CarlNX-ASI.nro: $(addprefix $(OUT)/loader/,$(LOADER:=.o) lend.c.o main_switch.c.o launch_switch.s.o)
-	$(CROSS)g++ -specs=$(DEVKITPRO)/libnx/switch.specs $(SWITCH) -o $(@:.nro=.elf) $^ -L$(DEVKITPRO)/libnx/lib -lnx
+$(OUT)/CarlNX-ASI.nro: $(addprefix $(OUT)/loader/,$(LOADER:=.o) lend.c.o main_switch.c.o launch_switch.s.o) loader/icon.jpg
+	$(CROSS)g++ -specs=$(DEVKITPRO)/libnx/switch.specs $(SWITCH) -o $(@:.nro=.elf) $(filter %.o,$^) -L$(DEVKITPRO)/libnx/lib -lnx
 	$(DEVKITPRO)/tools/bin/nacptool --create "CarlNX (mods)" "FuraHan" $(VERSION) $(@:.nro=.nacp)
-	$(DEVKITPRO)/tools/bin/elf2nro $(@:.nro=.elf) $@ --nacp=$(@:.nro=.nacp) --icon=$(DEVKITPRO)/libnx/default_icon.jpg
+	$(DEVKITPRO)/tools/bin/elf2nro $(@:.nro=.elf) $@ --nacp=$(@:.nro=.nacp) --icon=loader/icon.jpg
 $(OUT)/loader/%.c.o: loader/%.c loader/loader.h sdk/carlnx_asi.h
 	@mkdir -p $(@D)
 	$(CROSS)gcc $(if $(filter switch,$(TARGET)),$(SWITCH),-fPIC -O2 -g -Wall -Wextra) -std=gnu11 -c -o $@ $<

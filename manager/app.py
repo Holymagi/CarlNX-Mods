@@ -205,7 +205,9 @@ class App(ctk.CTk):
         self.title("CarlNX Mod Manager")
         self.geometry("960x760")
         self.minsize(760, 560)
-        if os.name != "nt":
+        if os.name == "nt":
+            self.iconbitmap(os.path.join(mods.ROOT, "manager", "icon.ico"))
+        else:
             self.icon = tkinter.PhotoImage(file=os.path.join(mods.ROOT, "manager", "icon.png"))
             self.iconphoto(True, self.icon)
         linux.wheel(self)

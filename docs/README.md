@@ -9,7 +9,7 @@ investigation from before they were written; where they differ, 05 and the READM
 4. [04-cleo5.md](04-cleo5.md): CLEO 5's hooks, commands and plugins
 
 Written after CLEO5 `a5477702`, Ultimate-ASI-Loader `9870df87` and modloader `c44a5bdb`. Their sources aren't in this
-repository. Tested with CarlNX v0.8.0 (`3d144963`) and v0.8.1 (`9c8c356b`).
+repository. Tested with CarlNX v0.8.0 (`3d144963`), v0.8.1 (`9c8c356b`) and v1.0.0 (`a4ff2eaf`).
 
 ## Tools
 
