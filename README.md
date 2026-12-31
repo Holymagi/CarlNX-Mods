@@ -1,41 +1,59 @@
-# CarlNX Mods
+<div align="center">
 
-Drag-and-drop mods, as on PC, for [CarlNX](https://github.com/Holymagi/CarlNX) on Nintendo Switch. CarlNX itself is not
-changed: its own icon still starts the game without mods.
+<img src="docs/logo.jpg" alt="CarlNX Mods logo" width="420">
 
-| Folder | Makes | A player drops in |
-|---|---|---|
+<h1>CarlNX Mods</h1>
+
+<p>
+  <b>CLEO, Mod Loader and an ASI loader for <a href="https://github.com/Holymagi/CarlNX">CarlNX</a> on Nintendo Switch</b><br>
+  Free and open source. You bring your own game files.
+</p>
+
+<p>
+  <a href="#installation">Installation</a> •
+  <a href="#carlnx-versions">CarlNX versions</a> •
+  <a href="#build">Build</a> •
+  <a href="#tested">Tested</a> •
+  <a href="#credits">Credits</a>
+</p>
+
+</div>
+
+---
+
+CarlNX Mods lets you drop mods into folders on the SD card, as on PC. It doesn't change CarlNX: the normal CarlNX icon still starts the game without mods.
+
+| Folder | Makes | You can add |
+| :--- | :--- | :--- |
 | [`Carlnx-Ultimate-ASI-Loader`](Carlnx-Ultimate-ASI-Loader/carlnx/README.md) | `CarlNX-ASI.nro` | `.asi` plugins built for CarlNX, and `update/` files |
-| [`Carlnx-modloader`](Carlnx-modloader/carlnx/README.md) | `modloader.asi` | mods in `modloader/<mod>/` |
+| [`Carlnx-modloader`](Carlnx-modloader/carlnx/README.md) | `modloader.asi` | Mods in `modloader/<mod>/` |
 | [`Carlnx-CLEO5`](Carlnx-CLEO5/carlnx/README.md) | `cleo.asi` | `.cs`, `.cs3` and `.cs4` scripts in `cleo/` |
 
-Each folder's README says what works and what can't. [`docs/05-architecture.md`](docs/05-architecture.md) says how the three
-work together.
+Each folder's README says what works and what can't. [`docs/05-architecture.md`](docs/05-architecture.md) explains how the three work together.
 
-**No game files are here, and none may be added.** You need your own copy of the game and a CarlNX install that works.
+> [!WARNING]
+> **No game files are included, and none may be added.** You need your own copy of the game and a working CarlNX install.
 
-## Install
+## Installation
 
-**The easy way:** the [CarlNX Mod Manager](manager/README.md), a program for Windows and Linux. It installs these three, and takes PC mods as you downloaded
-them: it puts their files in the right folders and gives their keys buttons.
+### With the CarlNX Mod Manager (Windows and Linux)
+The [Mod Manager](manager/README.md) installs all three tools. It takes PC mods as you downloaded them, puts their files in the right folders and gives their keys Switch buttons.
 
-**By hand:**
-
-1. Back up `sdmc:/switch/CarlNX/user/`: your saves are there.
-2. Put `gta_sa.elf.symbols.txt` next to `gta_sa.nro` in `sdmc:/switch/CarlNX/`. It must come from **the same CarlNX release**
-   as the `.nro`. With a missing or wrong one the game starts without mods, and the log says why.
+### By hand
+1. Back up `sdmc:/switch/CarlNX/user/`. Your saves are there.
+2. Put `gta_sa.elf.symbols.txt` next to `gta_sa.nro` in `sdmc:/switch/CarlNX/`. Both must come from **the same CarlNX release**. If the file is missing or wrong, the game starts without mods and the log says why.
 3. Copy the `switch` folder of `CarlNX-Mods_v*.zip` to the SD card.
-4. Start **CarlNX (mods)** by Title Takeover. The Album (applet mode) doesn't give the game enough memory.
+4. Hold **`R`** while you start any installed game, then choose **CarlNX (mods)**. This is Title Takeover. Don't start it from the Album (Applet Mode), which doesn't have enough memory.
 
 `sdmc:/switch/CarlNX/user/asi_loader.log` says what was loaded, and why something wasn't.
 
 ## CarlNX versions
 
-One release of CarlNX-Mods is for several CarlNX versions. After a CarlNX update, replace `gta_sa.nro` and `gta_sa.elf.symbols.txt` together: the mods
-stay as they are. [`checked.json`](checked.json) has the versions that were checked, and the Mod Manager reads the newest list. A version that isn't there may
-work too: back up your saves first. A CarlNX release without `gta_sa.elf.symbols.txt`, such as v0.9.0 RC, can't load mods.
+**Use CarlNX v1.0.0.** v0.8.0 and v0.8.1 also work. [`checked.json`](checked.json) lists the versions we checked, and the Mod Manager reads the newest list.
 
-Will a CLEO script work? `python3 tools/check-cs.py <script.cs>` on a PC says what in it can't.
+**Updating CarlNX:** replace `gta_sa.nro` and `gta_sa.elf.symbols.txt` together. Your mods stay as they are. A version that isn't on the list may work too, but back up your saves first. A CarlNX release without `gta_sa.elf.symbols.txt`, such as v0.9.0 RC, can't load mods.
+
+To find out whether a CLEO script can work, run `python3 tools/check-cs.py <script.cs>` on a PC.
 
 Only install plugins and scripts from people you trust. An `.asi` is a program with the same access to the console as any
 homebrew.
@@ -84,7 +102,7 @@ all the versions in `checked.json`. CarlNX's PC installer v0.8.1 only takes the 
 It needs no new release here if nothing changed that the plugins use. From the source of the released package (its tag), on Linux with podman:
 
 ```sh
-tools/check-carlnx.sh /path/to/CarlNX v0.8.1 CarlNX-Mods_v1.0.0.zip
+tools/check-carlnx.sh /path/to/CarlNX v1.0.0 CarlNX-Mods_v1.0.0.zip
 ```
 
 It builds the plugins with that version's headers. When they come out the same byte for byte, and the release has every name they need, it prints a line for
@@ -106,8 +124,9 @@ that the CarlNX version can use.
 
 ## Tested
 
-On a real Switch (V2, handheld, Atmosphère 1.12.2, HOS 23.0.1) and in the Citron emulator, with CarlNX v0.8.0 built from its
-tag. Not tested: docked, other controllers, sessions of hours, and most mods there are.
+- **CarlNX v1.0.0**: in the Citron emulator, with the released `gta_sa.nro`. Not on a real Switch yet.
+- **CarlNX v0.8.0**, built from its tag: on a real Switch (V2, handheld, Atmosphère 1.12.2, HOS 23.0.1) and in Citron.
+- **Not tested:** docked mode, other controllers, sessions of several hours, and most mods.
 
 CLEO runs RZL-Trainer 5.0.1 on that Switch, unchanged, also with the
 [files a script can't change](Carlnx-CLEO5/carlnx/README.md#files-a-script-cant-change).
@@ -122,6 +141,8 @@ They follow these projects for PC:
 - [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader) by ThirteenAG
 - [Mod Loader](https://github.com/thelink2012/modloader) by LINK/2012
 - [CLEO](https://github.com/cleolibrary/CLEO5) by Seemann, Alien, Deji and Miran
+
+The logo is CarlNX's own, with "MODS" added in the [Chomsky](https://github.com/ctrlcctrlv/chomsky) font by Fredrick Brennan (OFL).
 
 ## Licence
 

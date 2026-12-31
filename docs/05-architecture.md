@@ -25,7 +25,7 @@ The game's own icon still starts it without mods. Deleting a plugin removes it.
 A symbols file from another build is refused: the game then starts without mods and the log says why. The log is
 `user/asi_loader.log`.
 
-**Releases need the symbols file.** CarlNX's build makes it. v0.8.0 and v0.8.1 have it; v0.9.0 RC has only the `.nro`, so it can't load mods.
+**Releases need the symbols file.** CarlNX's build makes it. v1.0.0, v0.8.1 and v0.8.0 have it. v0.9.0 RC has only the `.nro`, so it can't load mods.
 
 ## If CarlNX's renderer changes (Mesa to deko3d)
 
